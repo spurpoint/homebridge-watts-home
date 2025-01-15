@@ -2,11 +2,11 @@
 
 This plugin provides Homebridge functionality to control some Watts Thermostats. It was developed and tested with SunStat Core Plus for a heated floor.
 
-[![Build and Lint](https://github.com/spurpoint/homebridge-watts/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts/actions/workflows/build.yml)
-[![CodeQL](https://github.com/spurpoint/homebridge-watts/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts/actions/workflows/codeql-analysis.yml)
+[![Build and Lint](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/build.yml)
+[![CodeQL](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/codeql-analysis.yml)
 
-[![verified-by-homebridge](https://badgen.net/badge/homebridge/verified/purple)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
-![Snyk Vulnerabilities for npm package](https://img.shields.io/snyk/vulnerabilities/npm/homebridge-watts)
+[![verified-by-homebridge](https://badgen.net/badge/homebridge/unverified)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+![Snyk Vulnerabilities for npm package](https://img.shields.io/snyk/vulnerabilities/npm/homebridge-watts-thermostat)
 ![npm](https://img.shields.io/npm/dm/homebridge-watts)
 
 
