@@ -1,0 +1,40 @@
+{
+  "pluginAlias": "WattsThermostat",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "This is specific to the Watts Home Heated Floor.",
+  "footerDisplay": "This assumes you've already setup the Watts Home app on your mobile device.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "clientId": {
+        "title": "Client ID",
+        "type": "string",
+        "required": true
+      },
+      "clientSecret": {
+        "title": "Client Secret - NOT CURRENTLY USED",
+        "type": "string",
+        "required": false
+      },
+      "refreshToken": {
+        "title": "Refresh Token",
+        "type": "string",
+        "required": true
+      }
+    }
+  },
+  "layout": [
+    {
+      "key": "clientId",
+      "type": "string"
+    },
+    {
+      "key": "clientSecret",
+      "type": "string"
+    },
+    {
+      "key": "refreshToken",
+      "type": "string"
+    }]
+}

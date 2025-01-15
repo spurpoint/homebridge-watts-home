@@ -1,0 +1,57 @@
+{
+  "name": "homebridge-watts-thermostat",
+  "displayName": "Homebridge Watts Thermostat",
+  "alias": "WattsThermostat",
+  "type": "module",
+  "version": "0.1.7",
+  "description": "Homebridge plugin for Watts Smart Thermostats.",
+  "author": "Cory Sytsma",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/spurpoint/homebridge-watts-thermostat#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spurpoint/homebridge-watts-thermostat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/spurpoint/homebridge-watts-thermostat/issues"
+  },
+  "keywords": [
+    "homebridge",
+    "homebridge-plugin",
+    "homebridge-watts",
+    "homebridge-watts-home",
+    "hoobs",
+    "hoobs-plugin",
+    "homekit",
+    "siri",
+    "watts",
+    "watts-home",
+    "thermostat"
+  ],
+  "main": "dist/index.js",
+  "engines": {
+    "node": "^18.20.4 || ^20.18.0 || ^22.10.0",
+    "homebridge": "^1.8.0 || ^2.0.0-beta.0"
+  },
+  "scripts": {
+    "build": "rimraf ./dist && tsc",
+    "lint": "eslint . --max-warnings=0",
+    "prepublishOnly": "npm run lint && npm run build",
+    "watch": "npm run build && npm link && nodemon"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.14.0",
+    "@types/eslint__js": "^8.42.3",
+    "@types/node": "^22.8.6",
+    "eslint": "^9.14.0",
+    "homebridge": "^2.0.0-beta.0",
+    "nodemon": "^3.1.7",
+    "rimraf": "^6.0.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.12.2"
+  }
+}
