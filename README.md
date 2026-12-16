@@ -44,12 +44,12 @@ Notes:
 
 - Create the Watts account and add your thermostat in the Watts Home app first.
 - If your account uses multi-factor authentication or shows a CAPTCHA at sign-in, automatic sign-in will not work.
-- `clientId` and `refreshToken` are optional and normally left empty. A `refreshToken` from the old sniffing method is still accepted as a one-time starting token.
+- Three optional settings are not shown in the Homebridge UI. Add them to `config.json` by hand only if Watts changes something: `apiBaseUrl` (the API address, default `https://home.watts.com/api`), `clientId` (the app's client ID) and `refreshToken` (a token from a capture, used once as a starting token).
 - If sign-in fails, the Homebridge log shows why (for example "Watts rejected the email/password"). Passwords and tokens are never logged.
 
 ### Advanced: inspecting the app's network traffic
 
-You normally don't need this. It is useful if Watts changes something and the plugin stops working, for example if the API server moves (set the new address in `apiBaseUrl`) or the app's client ID changes (`clientId`). It can also be used to get a refresh token by hand, which can be entered as `refreshToken`.
+You normally don't need this. It is useful if Watts changes something and the plugin stops working, for example if the API server moves (set the new address as `apiBaseUrl` in `config.json`) or the app's client ID changes (`clientId`). It can also be used to get a refresh token by hand, which can be entered as `refreshToken`.
 
 You can capture the Watts Home app's traffic with `mitmproxy`:
 
