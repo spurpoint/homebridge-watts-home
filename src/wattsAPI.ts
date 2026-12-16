@@ -1,5 +1,14 @@
 import axios from 'axios';
-import { Logger } from 'homebridge';
+import { WattsAuth } from './wattsAuth.js';
+
+/** Watts has moved this before; it can be overridden with `apiBaseUrl` in the config. */
+export const DEFAULT_API_URL = 'https://home.watts.com/api';
+
+/** Seconds of reuse for the device list, so several thermostats don't each trigger a request. */
+const LOCATION_CACHE_MS = 5000;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface WattsDevice { deviceId: string; isConnected?: boolean; data?: any; [key: string]: unknown }
 
 interface DeviceSettings {
   Settings: {
@@ -9,21 +18,16 @@ interface DeviceSettings {
 }
 
 export class WattsAPI {
-  private baseUrl = 'https://wattsresiiotapiawp02.azurewebsites.net/api';
-  private authUrl = 'https://login.watts.io/tfp/wattsb2cap02.onmicrosoft.com/B2C_1A_UnifiedSignUpOrSignIn/oauth2/v2.0/token';
-  private accessToken: string | null = null;
-  private tokenExpiresAt: number = 0;
+  private readonly baseUrl: string;
+  private readonly locationCache = new Map<string, { at: number; devices: WattsDevice[] }>();
 
-  constructor(
-    private readonly clientId: string,
-    private readonly clientSecret: string,
-    private refreshToken: string,
-    private readonly log: Logger,
-  ) {}
+  constructor(private readonly auth: WattsAuth, baseUrl?: string) {
+    this.baseUrl = (baseUrl || DEFAULT_API_URL).replace(/\/+$/, '');
+  }
 
-  private get headers() {
+  private async authHeaders() {
     return {
-      'Authorization': `Bearer ${this.accessToken}`,
+      'Authorization': `Bearer ${await this.auth.getAccessToken()}`,
       'Api-Version': '2.0',
       'Accept': '*/*',
       'Accept-Language': 'en-US,en;q=0.9',
@@ -33,56 +37,40 @@ export class WattsAPI {
     };
   }
 
-  async refreshAuthToken() {
-    try {
-      const response = await axios.post(this.authUrl, 
-        new URLSearchParams({
-          client_id: this.clientId,
-          scope: 'https://wattsb2cap02.onmicrosoft.com/wattsapiresi/manage offline_access openid profile',
-          grant_type: 'refresh_token',
-          refresh_token: this.refreshToken,
-        }), {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-        },
-      );
-
-      this.accessToken = response.data.access_token;
-      this.refreshToken = response.data.refresh_token;
-      this.tokenExpiresAt = Date.now() + (response.data.expires_in * 1000);
-      
-      return response.data;
-    } catch (error) {
-      this.log.error('Error refreshing auth token:', error);
-      throw error;
-    }
-  }
-
-  private async ensureAuth() {
-    if (!this.accessToken || Date.now() >= this.tokenExpiresAt) {
-      await this.refreshAuthToken();
-    }
+  /** Make sure we can sign in (logs in or refreshes). Throws a readable error on failure. */
+  async authenticate() {
+    await this.auth.getAccessToken();
   }
 
   async getUserInfo() {
-    await this.ensureAuth();
-    const response = await axios.get(`${this.baseUrl}/User`, { headers: this.headers });
+    const response = await axios.get(`${this.baseUrl}/User`, { headers: await this.authHeaders() });
     return response.data;
   }
 
-  async getDeviceInfo(deviceId: string) {
-    await this.ensureAuth();
-    const response = await axios.get(`${this.baseUrl}/Device/${deviceId}`, { headers: this.headers });
-    return response.data;
+  /** All devices (with live `data`) at a location. This is the call the Watts Home app itself uses. */
+  async getLocationDevices(locationId: string): Promise<WattsDevice[]> {
+    const cached = this.locationCache.get(locationId);
+    if (cached && Date.now() - cached.at < LOCATION_CACHE_MS) {
+      return cached.devices;
+    }
+    const request = axios.get(`${this.baseUrl}/Location/${locationId}/Devices`, { headers: await this.authHeaders() })
+      .then(response => (response.data?.body ?? []) as WattsDevice[]);
+    // Cache the promise's result; thermostats at the same location share one request.
+    const devices = await request;
+    this.locationCache.set(locationId, { at: Date.now(), devices });
+    return devices;
+  }
+
+  async getDevice(locationId: string, deviceId: string): Promise<WattsDevice | undefined> {
+    const devices = await this.getLocationDevices(locationId);
+    return devices.find(device => device.deviceId === deviceId);
   }
 
   async updateDeviceSettings(deviceId: string, settings: DeviceSettings) {
-    await this.ensureAuth();
     const response = await axios.patch(
       `${this.baseUrl}/Device/${deviceId}`,
       settings,
-      { headers: this.headers },
+      { headers: await this.authHeaders() },
     );
     return response.data;
   }

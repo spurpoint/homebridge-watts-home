@@ -24,19 +24,48 @@ Untested, but may work:
 
 ### Config
 
-You will need to provide a ClientID and Refresh Token for your device, by sniffing the API transactions from your mobile Watts app.
+Use the same email and password you use in the Watts Home app:
+
+```json
+{
+  "platforms": [
+    {
+      "platform": "WattsThermostat",
+      "email": "you@example.com",
+      "password": "your-watts-home-password"
+    }
+  ]
+}
+```
+
+On first start the plugin signs in the same way the Watts Home app does (Azure AD B2C, OAuth2 Authorization Code + PKCE) and keeps the resulting refresh token in `homebridge-watts-thermostat-auth.json` in the Homebridge storage folder (readable only by the Homebridge user). The password is used again only if that token expires or is revoked.
+
+Notes:
+
+- Create the Watts account and add your thermostat in the Watts Home app first.
+- If your account uses multi-factor authentication or shows a CAPTCHA at sign-in, automatic sign-in will not work.
+- `clientId` and `refreshToken` are optional and normally left empty. A `refreshToken` from the old sniffing method is still accepted as a one-time starting token.
+- If sign-in fails, the Homebridge log shows why (for example "Watts rejected the email/password"). Passwords and tokens are never logged.
+
+### Advanced: inspecting the app's network traffic
+
+You normally don't need this. It is useful if Watts changes something and the plugin stops working, for example if the API server moves (set the new address in `apiBaseUrl`) or the app's client ID changes (`clientId`). It can also be used to get a refresh token by hand, which can be entered as `refreshToken`.
+
+You can capture the Watts Home app's traffic with `mitmproxy`:
 
 https://medium.com/testvagrant/intercept-ios-android-network-calls-using-mitmproxy-4d3c94831f62
 
-  1. Start 'mitmproxy' in terminal
-  2. Get IP address of computer for Wifi
-  3. 10.0.0.34
-  4. On iPhone, go to settings for connected Wifi
-    a. Manual Proxy
-    b. 10.0.0.34
-    c. Port: 8080
-  5. In Safari, go to 'https://mitm.it' and download the appropriate certificate
-  6. Open Watts app and login
-  7. In the mitmproxy in your terminal, click on Login/Auth message(s)
-  8. ClientID can be found in the Request
-  9. Refresh token can be found in the Response
+  1. Start `mitmproxy` in a terminal.
+  2. Find the IP address of your computer on the Wi-Fi network (for example `192.168.1.20`).
+  3. On the iPhone, open the settings for the connected Wi-Fi network:
+     1. Set the HTTP proxy to Manual.
+     2. Server: your computer's IP address.
+     3. Port: `8080`.
+  4. In Safari, go to `http://mitm.it` and install the certificate for your device. Then enable it under Settings > General > About > Certificate Trust Settings.
+  5. Fully close and reopen the Watts Home app, and log in.
+  6. In `mitmproxy`, look at the requests:
+     - **Login:** requests to `login.watts.io`. The `client_id` is in the request, and the `refresh_token` is in the response of the `/token` call.
+     - **API:** requests to any other host (for example `GET /api/User`). The host and path give you `apiBaseUrl`.
+  7. When you are done, turn the Wi-Fi proxy back off on the iPhone.
+
+The captured requests and responses contain your tokens, name, email address and device IDs. Don't commit them to the repository or post them publicly.

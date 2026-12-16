@@ -2,39 +2,58 @@
   "pluginAlias": "WattsThermostat",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "This is specific to the Watts Home Heated Floor.",
-  "footerDisplay": "This assumes you've already setup the Watts Home app on your mobile device.",
+  "headerDisplay": "For Watts Home thermostats (SunStat, tekmar). Use the same email and password you use in the Watts Home app.",
+  "footerDisplay": "The password is only used to sign in; after that the plugin keeps a refresh token in the Homebridge storage folder.",
   "schema": {
     "type": "object",
     "properties": {
-      "clientId": {
-        "title": "Client ID",
+      "email": {
+        "title": "Watts Home Email",
         "type": "string",
+        "format": "email",
         "required": true
       },
-      "clientSecret": {
-        "title": "Client Secret - NOT CURRENTLY USED",
+      "password": {
+        "title": "Watts Home Password",
+        "type": "string",
+        "required": true,
+        "x-schema-form": {
+          "type": "password"
+        }
+      },
+      "clientId": {
+        "title": "Client ID (advanced, optional)",
+        "description": "Leave empty. Only needed if Watts changes the app's client ID.",
+        "type": "string",
+        "required": false
+      },
+      "apiBaseUrl": {
+        "title": "API Base URL (advanced, optional)",
+        "description": "Only change if Watts moves its API, e.g. https://example.azurewebsites.net/api",
         "type": "string",
         "required": false
       },
       "refreshToken": {
-        "title": "Refresh Token",
+        "title": "Refresh Token (legacy, optional)",
+        "description": "No longer needed. If set, it is used once as a starting token.",
         "type": "string",
-        "required": true
+        "required": false
       }
     }
   },
   "layout": [
+    "email",
+    "password",
     {
-      "key": "clientId",
-      "type": "string"
-    },
-    {
-      "key": "clientSecret",
-      "type": "string"
-    },
-    {
-      "key": "refreshToken",
-      "type": "string"
-    }]
+      "type": "fieldset",
+      "title": "Advanced",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "clientId",
+        "apiBaseUrl",
+        "refreshToken"
+      ]
+    }
+  ]
 }

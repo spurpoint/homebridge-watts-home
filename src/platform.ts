@@ -2,12 +2,15 @@ import { API, DynamicPlatformPlugin, Logger, PlatformAccessory, PlatformConfig, 
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { WattsThermostatAccessory } from './platformAccessory.js';
 import { WattsAPI } from './wattsAPI.js';
+import { WattsAuth, describeError } from './wattsAuth.js';
+import { join } from 'node:path';
 
 export class WattsThermostatPlatform implements DynamicPlatformPlugin {
   public readonly Service: typeof Service;
   public readonly Characteristic: typeof Characteristic;
   private readonly accessories: PlatformAccessory[] = [];
-  public readonly wattsAPI: WattsAPI; // Changed to public
+  public readonly wattsAPI!: WattsAPI;
+  private configured = false;
 
   constructor(
     public readonly log: Logger,
@@ -17,7 +20,21 @@ export class WattsThermostatPlatform implements DynamicPlatformPlugin {
     this.Service = this.api.hap.Service;
     this.Characteristic = this.api.hap.Characteristic;
     
-    this.wattsAPI = new WattsAPI(config.clientId, config.clientSecret, config.refreshToken, log);
+    if (!config.email || !config.password) {
+      this.log.error('Please set "email" and "password" (your Watts Home account) in the plugin configuration.');
+      return;
+    }
+
+    const auth = new WattsAuth(
+      String(config.email).trim(),
+      String(config.password),
+      join(this.api.user.storagePath(), 'homebridge-watts-thermostat-auth.json'),
+      log,
+      config.clientId || undefined,
+      config.refreshToken || undefined,
+    );
+    this.wattsAPI = new WattsAPI(auth, config.apiBaseUrl);
+    this.configured = true;
 
     this.api.on('didFinishLaunching', () => {
       this.discoverDevices();
@@ -29,10 +46,14 @@ export class WattsThermostatPlatform implements DynamicPlatformPlugin {
   }
 
   async discoverDevices() {
+    if (!this.configured) {
+      return;
+    }
     try {
-      await this.wattsAPI.refreshAuthToken();
+      await this.wattsAPI.authenticate();
       const userInfo = await this.wattsAPI.getUserInfo();
       const devices = userInfo.body.defaultLocationDevices;
+      const locationId = userInfo.body.defaultLocationId;
 
       for (const device of devices) {
         const uuid = this.api.hap.uuid.generate(device.deviceId);
@@ -40,17 +61,19 @@ export class WattsThermostatPlatform implements DynamicPlatformPlugin {
 
         if (existingAccessory) {
           this.log.info('Restoring existing accessory from cache:', existingAccessory.displayName);
+          existingAccessory.context.locationId = locationId;
           new WattsThermostatAccessory(this, existingAccessory);
         } else {
           this.log.info('Adding new accessory:', device.name);
           const accessory = new this.api.platformAccessory(device.name, uuid);
           accessory.context.device = device;
+          accessory.context.locationId = locationId;
           new WattsThermostatAccessory(this, accessory);
           this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
         }
       }
     } catch (error) {
-      this.log.error('Error discovering devices:', error);
+      this.log.error(`Error discovering devices: ${describeError(error)}`);
     }
   }
 }

@@ -1,5 +1,6 @@
 import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
 import { WattsThermostatPlatform } from './platform.js';
+import { describeError } from './wattsAuth.js';
 
 export class WattsThermostatAccessory {
   private roomTempService: Service;
@@ -86,10 +87,13 @@ export class WattsThermostatAccessory {
 
   async updateValues() {
     try {
-      const deviceInfo = await this.platform.wattsAPI.getDeviceInfo(this.accessory.context.device.deviceId);
-      
-      if (deviceInfo.body.data) {
-        const data = deviceInfo.body.data;
+      const device = await this.platform.wattsAPI.getDevice(
+        this.accessory.context.locationId,
+        this.accessory.context.device.deviceId,
+      );
+
+      if (device?.data) {
+        const data = device.data;
         
         // Update room temperature (convert to Celsius for HomeKit)
         if (data.Sensors?.Room?.Val) {
@@ -138,7 +142,7 @@ export class WattsThermostatAccessory {
         );
       }
     } catch (error) {
-      this.platform.log.error('Error updating values:', error);
+      this.platform.log.error(`Error updating values: ${describeError(error)}`);
     }
   }
 
@@ -166,7 +170,7 @@ export class WattsThermostatAccessory {
       });
       this.targetFloorTemperature = fahrenheitValue;
     } catch (error) {
-      this.platform.log.error('Error setting floor temperature:', error);
+      this.platform.log.error(`Error setting floor temperature: ${describeError(error)}`);
     }
   }
 
@@ -187,7 +191,7 @@ export class WattsThermostatAccessory {
       });
       this.heatingState = Boolean(value);
     } catch (error) {
-      this.platform.log.error('Error setting heating state:', error);
+      this.platform.log.error(`Error setting heating state: ${describeError(error)}`);
     }
   }
 }
