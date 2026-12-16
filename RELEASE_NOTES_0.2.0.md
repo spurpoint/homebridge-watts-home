@@ -1,11 +1,11 @@
-## Homebridge Watts Thermostat 0.2.0
+## Homebridge Watts Home 0.2.0
 
-First release of a Homebridge plugin for **Watts Home** smart thermostats (SunStat and tekmar). Your thermostat appears in Apple Home as a single Thermostat tile.
+First release of a Homebridge plugin for **Watts Home** devices. It supports **SunStat floor-heating thermostats**, which appear in Apple Home as a single Thermostat tile. Support for other Watts Home products is planned.
 
 ### Features
 
 - **Sign in with your Watts Home email and password.** There's nothing else to set up. The password is only used to sign in, and the plugin then keeps a refresh token in the Homebridge storage folder.
-- **One Thermostat tile per device,** showing the current temperature, target temperature, and heating state.
+- **One Thermostat tile per SunStat thermostat,** showing the current temperature, target temperature, and heating state.
 - **Set the target temperature and turn heating on or off** from the Home app, Siri, or automations.
 - **Follows your device's settings:** the sensor it controls to (floor or room), its temperature range, and Fahrenheit or Celsius.
 - **Optional second sensor.** Turn on "Also show the other temperature as a separate sensor" to add the room or floor temperature as a linked sensor.
@@ -13,12 +13,12 @@ First release of a Homebridge plugin for **Watts Home** smart thermostats (SunSt
 
 ### Installation
 
-In the Homebridge UI, open **Plugins**, search for `homebridge-watts-thermostat`, and click **Install**. Then open the plugin's **Settings**, enter your Watts Home email and password, and restart Homebridge.
+In the Homebridge UI, open **Plugins**, search for `homebridge-watts-home`, and click **Install**. Then open the plugin's **Settings**, enter your Watts Home email and password, and restart Homebridge.
 
 Or from a terminal:
 
 ```
-npm install -g homebridge-watts-thermostat
+npm install -g homebridge-watts-home
 ```
 
 ### Requirements
@@ -29,9 +29,11 @@ npm install -g homebridge-watts-thermostat
 
 ### Good to know
 
-- Tested with a **SunStat Core Plus**. Other Watts Home thermostats (tekmar WiFi models, SunStat Connect) use the same service and may work. Please report what you find.
+- Tested with a **SunStat Core Plus** (discontinued). The SunStat Command Plus, Connect and Connect Plus are recognised but untested. tekmar thermostats and controls are not supported yet: they are skipped, with a message in the log.
+- To ask for support for another product, turn on **Log device details** in the settings and include the output in an issue. Names, IDs and addresses are removed from it.
+- Devices in your account's default location are used. Other locations are not included yet.
 - Accounts that require multi-factor authentication or show a CAPTCHA at sign-in aren't supported.
 - Setting a temperature sets a hold on the thermostat. If its schedule is on, the next schedule event may change it again.
 - This is an **unofficial** plugin, not affiliated with or endorsed by Watts. It uses the same cloud service as the Watts Home app, so a change on Watts' side may require a plugin update.
 
-See the [README](https://github.com/spurpoint/homebridge-watts-thermostat#readme) for configuration and troubleshooting. Please report problems in [Issues](https://github.com/spurpoint/homebridge-watts-thermostat/issues).
+See the [README](https://github.com/spurpoint/homebridge-watts-home#readme) for configuration and troubleshooting. Please report problems in [Issues](https://github.com/spurpoint/homebridge-watts-home/issues).

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseThermostat, toDeviceTemperature } from '../dist/thermostatState.js';
+import { parseThermostat, toDeviceTemperature } from '../dist/devices/sunstatState.js';
 import { sampleDevice } from './helpers.mjs';
 
 test('converts a Fahrenheit device to Celsius for HomeKit', () => {

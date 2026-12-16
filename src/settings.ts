@@ -1,9 +1,9 @@
 /**
- * This is the name of the platform that users will use to register the plugin in the Homebridge config.json
+ * The platform name users put in config.json (`"platform": "WattsHome"`).
  */
-export const PLATFORM_NAME = 'WattsThermostat';
+export const PLATFORM_NAME = 'WattsHome';
 
 /**
- * This must match the name of your plugin as defined the package.json `name` property
+ * Must match the `name` in package.json.
  */
-export const PLUGIN_NAME = 'homebridge-watts-thermostat';
+export const PLUGIN_NAME = 'homebridge-watts-home';

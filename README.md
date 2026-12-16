@@ -1,43 +1,45 @@
-# Homebridge Watts Thermostat
+# Homebridge Watts Home
 
-[Homebridge](https://homebridge.io) plugin for **Watts Home** smart thermostats (SunStat and tekmar). It shows each thermostat in Apple Home as a single Thermostat tile, and signs in with the same email and password you use in the Watts Home app. It was developed and tested with a SunStat Core Plus for a heated floor.
+[Homebridge](https://homebridge.io) plugin for **Watts Home** devices. Today it supports **SunStat floor-heating thermostats**, shown in Apple Home as a single Thermostat tile. It signs in with the same email and password you use in the Watts Home app. Other Watts Home products (tekmar thermostats and controls) are planned; the plugin is built so each product type can be added separately.
 
-[![Build and Lint](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/build.yml)
-[![npm](https://img.shields.io/npm/v/homebridge-watts-thermostat)](https://www.npmjs.com/package/homebridge-watts-thermostat)
-![npm downloads](https://img.shields.io/npm/dm/homebridge-watts-thermostat)
+[![Build and Lint](https://github.com/spurpoint/homebridge-watts-home/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-home/actions/workflows/build.yml)
+[![npm](https://img.shields.io/npm/v/homebridge-watts-home)](https://www.npmjs.com/package/homebridge-watts-home)
+![npm downloads](https://img.shields.io/npm/dm/homebridge-watts-home)
 [![verified-by-homebridge](https://badgen.net/badge/homebridge/unverified)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 
 > **Unofficial.** This project is not affiliated with, endorsed by, or supported by Watts. It uses the same cloud service as the Watts Home app, which Watts can change at any time, and that may stop the plugin from working until it is updated. Use it at your own risk.
 
 ### Installation
 
-In the Homebridge UI, open **Plugins**, search for `homebridge-watts-thermostat`, and click **Install**. Or from a terminal:
+In the Homebridge UI, open **Plugins**, search for `homebridge-watts-home`, and click **Install**. Or from a terminal:
 
 ```bash
-npm install -g homebridge-watts-thermostat
+npm install -g homebridge-watts-home
 ```
 
 Then open the plugin's **Settings**, enter your Watts Home email and password, and restart Homebridge.
 
-### Current device types
+### Supported devices
 
-Tested and validated
-- SunStat Core Plus
+| Product | Status |
+|---|---|
+| SunStat Core Plus (discontinued) | **Tested.** Reports its model as `SunstatCorePlus`. |
+| SunStat Command Plus, Connect, Connect Plus | **Untested.** Same SunStat family. The plugin recognises them by model name and expects the same data, so they may work. |
+| tekmar WiFi Setpoint Control 170 | Not supported yet |
+| tekmar WiFi Thermostats 561, 562, 563, 564, 564B | Not supported yet |
+| tekmar WiFi Snow Melting Controls 670, 671 | Not supported yet |
 
-Untested, but they use the same Watts Home service and may work:
-- tekmar WiFi Setpoint Control 170.
-- tekmar WiFi Thermostats 561, 562, 563, 564, 564B.
-- tekmar WiFi Snow Melting Control 670 and 671.
-- SunStat Connect Thermostat.
-- SunStat Connect Plus.
+Devices that are not supported yet are detected and **skipped**, with a message in the Homebridge log naming the device and its model. They are never guessed at, because a wrong mapping could control heating equipment incorrectly.
+
+**Want your device supported?** Turn on **Log device details** in the plugin settings and restart Homebridge. The log then shows each device's data with names, IDs and addresses removed. Copy that block into a [new issue](https://github.com/spurpoint/homebridge-watts-home/issues) together with the product name, and say whether you can test changes.
 
 ### How it appears in HomeKit
 
-Each thermostat is **one accessory with one Thermostat tile**:
+Each SunStat thermostat is **one accessory with one Thermostat tile**:
 
 - **Current temperature:** the sensor the thermostat actually controls to (floor or room, from the Watts `Target.Sensor` setting).
 - **Target temperature:** whole degrees within the thermostat's own range, in the account's units. HomeKit converts for display.
-- **Mode:** Off or Heat. Watts thermostats have no cooling or auto mode, so those are not offered. The mode shows what is *set*, not whether it is heating at this moment; "Heating" appears separately while the thermostat is calling for heat.
+- **Mode:** Off or Heat. SunStat thermostats have no cooling or auto mode, so those are not offered. The mode shows what is *set*, not whether it is heating at this moment; "Heating" appears separately while the thermostat is calling for heat.
 - **Offline or unreachable:** HomeKit shows "No Response" instead of old numbers, and a failed change is reported as failed.
 
 The other sensor (room or floor, whichever the thermostat does not control to) is hidden by default so you get a single tile. Turn on **Also show the other temperature as a separate sensor** to add it as a linked temperature sensor. The Apple Home app may then show it as its own tile; apps such as Eve show it together with the thermostat.
@@ -52,7 +54,7 @@ Use the same email and password you use in the Watts Home app:
 {
   "platforms": [
     {
-      "platform": "WattsThermostat",
+      "platform": "WattsHome",
       "email": "you@example.com",
       "password": "your-watts-home-password"
     }
@@ -60,13 +62,14 @@ Use the same email and password you use in the Watts Home app:
 }
 ```
 
-On first start the plugin signs in the same way the Watts Home app does (Azure AD B2C, OAuth2 Authorization Code + PKCE) and keeps the resulting refresh token in `homebridge-watts-thermostat-auth.json` in the Homebridge storage folder (readable only by the Homebridge user). The password is used again only if that token expires or is revoked.
+On first start the plugin signs in the same way the Watts Home app does (Azure AD B2C, OAuth2 Authorization Code + PKCE) and keeps the resulting refresh token in `homebridge-watts-home-auth.json` in the Homebridge storage folder (readable only by the Homebridge user). The password is used again only if that token expires or is revoked.
 
 Notes:
 
 - Create the Watts account and add your thermostat in the Watts Home app first.
 - The plugin needs Homebridge 1.8 or newer (or 2.0 beta) and Node.js 18.20, 20.18 or 22.10 or newer.
-- Only one `WattsThermostat` entry is allowed in `config.json`.
+- Only one `WattsHome` entry is allowed in `config.json`.
+- Devices in your account's default location are used. Devices in other Watts Home locations are not included yet.
 - If your account uses multi-factor authentication or shows a CAPTCHA at sign-in, automatic sign-in will not work.
 - Three optional settings are not shown in the Homebridge UI. Add them to `config.json` by hand only if Watts changes something: `apiBaseUrl` (the API address, default `https://home.watts.com/api`), `clientId` (the app's client ID) and `refreshToken` (a token from a capture, used once as a starting token).
 - If sign-in fails, the Homebridge log shows why (for example "Watts rejected the email/password"). Passwords and tokens are never logged.
@@ -79,6 +82,7 @@ Notes:
 | `did not finish the sign-in ... multi-factor` | The account needs an extra step (MFA, CAPTCHA or new terms). Sign in once with the Watts Home app, or use an account without MFA. |
 | Thermostat shows "No Response" in Home | The thermostat is offline in the Watts Home app, or Watts is unreachable. Check the Homebridge log. |
 | `HTTP 404` or `HTTP 403` on every request | Watts may have moved its API. See *Advanced* below, and please open an issue. |
+| `... is not supported yet` | That product has no support yet. See *Supported devices* above for how to ask for it. |
 | Thermostat missing after an upgrade | Remove the cached accessory in Homebridge (Settings > Remove Single Cached Accessory) and restart. |
 
 ### Advanced: inspecting the app's network traffic

@@ -1,6 +1,6 @@
 # Development
 
-Notes for working on `homebridge-watts-thermostat`. For using the plugin, see [README.md](README.md).
+Notes for working on `homebridge-watts-home`. For using the plugin, see [README.md](README.md).
 
 ## Requirements
 
@@ -11,14 +11,28 @@ Notes for working on `homebridge-watts-thermostat`. For using the plugin, see [R
 
 | Path | What it does |
 |---|---|
-| `src/index.ts` | Registers the `WattsThermostat` platform with Homebridge |
-| `src/platform.ts` | Signs in, finds the thermostats, creates and removes accessories |
-| `src/platformAccessory.ts` | One HomeKit Thermostat tile per device: reads, writes, error reporting |
-| `src/thermostatState.ts` | Pure conversion from the Watts `data` block to HomeKit values (units, sensors, mode, rounding) |
+| `src/index.ts` | Registers the `WattsHome` platform with Homebridge |
+| `src/platform.ts` | Signs in, lists the account's devices, picks a handler for each, creates and removes accessories |
+| `src/devices/index.ts` | The list of device handlers, and the code that picks one for a device |
+| `src/devices/types.ts` | The `DeviceHandler` interface |
+| `src/devices/sunstatThermostat.ts` | SunStat floor-heating thermostats: one HomeKit Thermostat tile, reads, writes, error reporting |
+| `src/devices/sunstatState.ts` | Pure conversion from a SunStat device's `data` block to HomeKit values (units, sensors, mode, rounding) |
+| `src/diagnostics.ts` | Removes personal details from device data for the "Log device details" option |
 | `src/wattsAuth.ts` | Signs in to Watts (Azure B2C, Authorization Code + PKCE), stores and refreshes the token |
 | `src/wattsAPI.ts` | The Watts REST calls (`/User`, `/Location/{id}/Devices`, `PATCH /Device/{id}`) |
 | `config.schema.json` | The settings form in the Homebridge UI |
 | `test/` | Automated tests (Node's built-in test runner) |
+
+## Adding support for a new product
+
+Each kind of Watts device has a handler, so adding one doesn't touch the others.
+
+1. Get real data first. Ask the owner to turn on **Log device details** and send the output. Don't guess how a product reports its data or what it should do in HomeKit.
+2. Add `src/devices/<product>.ts` with a pure state converter (like `sunstatState.ts`), an accessory class, and an exported `DeviceHandler`: a `supports()` check on the model number or type, and a `create()` that builds the HomeKit services.
+3. Register the handler in `src/devices/index.ts`.
+4. Add tests with the owner's (redacted) data, and update the *Supported devices* table in the README.
+
+Until a product has a handler, the plugin logs that it isn't supported and skips it.
 
 ## Build, lint and test
 
@@ -40,7 +54,7 @@ npm test
 
 ### On your own machine
 
-`npm run watch` builds, links the plugin, and restarts a Homebridge instance in debug mode whenever `src/` changes. It uses your normal `~/.homebridge` config, so put a `WattsThermostat` entry there first.
+`npm run watch` builds, links the plugin, and restarts a Homebridge instance in debug mode whenever `src/` changes. It uses your normal `~/.homebridge` config, so put a `WattsHome` entry there first.
 
 ### On another machine (a NAS, a Raspberry Pi, a Docker host)
 
@@ -50,7 +64,7 @@ npm test
    npm pack
    ```
 
-   This creates `homebridge-watts-thermostat-<version>.tgz`.
+   This creates `homebridge-watts-home-<version>.tgz`.
 
 2. Copy it to the Homebridge machine, into the folder that holds Homebridge's `package.json` and `node_modules` (on a Synology package install that is usually `/volume1/homebridge`):
 
@@ -58,7 +72,7 @@ npm test
 
    Using CLI from local development machine:
    ```bash
-   scp homebridge-watts-thermostat-<version>.tgz USER@HOST:/volume1/homebridge/
+   scp homebridge-watts-home-<version>.tgz USER@HOST:/volume1/homebridge/
    ```
 
    On a Synology, SSH must be enabled (Control Panel > Terminal & SNMP) and the user must be in the **administrators** group. DSM's two-factor code applies to the web interface, not SSH. If `scp` fails with `subsystem request failed`, enable SFTP (Control Panel > File Services > FTP) or add `-O` to the `scp` command.
@@ -66,7 +80,7 @@ npm test
 3. In the Homebridge terminal (or over SSH), install the file:
 
    ```bash
-   cd /volume1/homebridge && npm --prefix . add ./homebridge-watts-thermostat-<version>.tgz
+   cd /volume1/homebridge && npm --prefix . add ./homebridge-watts-home-<version>.tgz
    ```
 
    Do not use `hb-service add` for a local file: it installs from the npm registry by name and will fail with a 404 for an unpublished package. Do not unpack the file into `node_modules` by hand either, because that skips installing the dependency (`axios`). Leave the `.tgz` where it is. npm keeps a reference to it in `package.json`, and a plugin installed without that reference can be removed the next time another plugin is installed or updated.
@@ -93,7 +107,7 @@ Signed in to Watts Home.
 Adding new accessory: <your thermostat>
 ```
 
-After a restart you should not see the sign-in lines again, because the saved token (`homebridge-watts-thermostat-auth.json` in the Homebridge storage folder) is reused. Run Homebridge with `-D` for debug output.
+After a restart you should not see the sign-in lines again, because the saved token (`homebridge-watts-home-auth.json` in the Homebridge storage folder) is reused. Run Homebridge with `-D` for debug output.
 
 ## How the sign-in works
 

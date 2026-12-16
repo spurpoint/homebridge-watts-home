@@ -1,7 +1,8 @@
 import type { CharacteristicValue, PlatformAccessory, Service } from 'homebridge';
-import type { WattsThermostatPlatform } from './platform.js';
-import { ThermostatState, parseThermostat, toCelsius, toDeviceTemperature } from './thermostatState.js';
-import { describeError } from './wattsAuth.js';
+import type { WattsHomePlatform } from '../platform.js';
+import { describeError } from '../wattsAuth.js';
+import { ThermostatState, parseThermostat, toCelsius, toDeviceTemperature } from './sunstatState.js';
+import type { DeviceHandler } from './types.js';
 
 /** HomeKit only accepts letters, numbers, spaces and apostrophes in names, starting and ending with a letter or number. */
 export function safeName(name: unknown): string {
@@ -14,13 +15,13 @@ const POLL_INTERVAL_MS = 60_000;
 const REFRESH_AFTER_SET_MS = 3_000;
 
 /**
- * One HomeKit accessory per Watts thermostat, shown as a single Thermostat tile.
+ * One HomeKit accessory per SunStat floor-heating thermostat, shown as a single Thermostat tile.
  *
  *  - The Thermostat's current temperature is the sensor the device controls to (floor or room).
  *  - Optionally ("showSecondarySensor") the other sensor is added as a linked temperature sensor.
  *  - Modes are Off / Heat only (Watts has no cooling on these thermostats).
  */
-export class WattsThermostatAccessory {
+export class SunstatThermostatAccessory {
   private readonly displayName: string;
   private readonly thermostat: Service;
   private secondary?: Service;
@@ -29,7 +30,7 @@ export class WattsThermostatAccessory {
   private refreshTimer?: NodeJS.Timeout;
 
   constructor(
-    private readonly platform: WattsThermostatPlatform,
+    private readonly platform: WattsHomePlatform,
     private readonly accessory: PlatformAccessory,
   ) {
     const { Service, Characteristic } = this.platform;
@@ -242,3 +243,14 @@ export class WattsThermostatAccessory {
     this.refreshTimer = setTimeout(() => void this.updateValues(), REFRESH_AFTER_SET_MS);
   }
 }
+
+/**
+ * SunStat floor-heating thermostats. Tested on the SunStat Core Plus; the other SunStat models
+ * (Connect, Connect Plus, Command Plus) are recognised by name and expected to report the same data.
+ */
+export const sunstatThermostatHandler: DeviceHandler = {
+  id: 'sunstat-thermostat',
+  description: 'SunStat floor-heating thermostat',
+  supports: device => /sun\s*stat/i.test(device.deviceModel?.modelNumber ?? ''),
+  create: (platform, accessory) => new SunstatThermostatAccessory(platform, accessory),
+};

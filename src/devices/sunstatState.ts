@@ -1,4 +1,4 @@
-import type { WattsDevice } from './wattsAPI.js';
+import type { WattsDevice } from '../wattsAPI.js';
 
 /**
  * Turns the raw `data` block of a Watts device into the values HomeKit needs.

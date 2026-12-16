@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
 import hap from '@homebridge/hap-nodejs';
-import { WattsThermostatAccessory, safeName } from '../dist/platformAccessory.js';
+import { SunstatThermostatAccessory, safeName } from '../dist/devices/sunstatThermostat.js';
 import { round1, sampleDevice } from './helpers.mjs';
 
 const { Service, Characteristic } = hap;
@@ -35,7 +35,7 @@ async function build({ showSecondarySensor = false, device = sampleDevice(), leg
     accessory.addService(Service.TemperatureSensor, 'Room Temperature');
     accessory.addService(Service.Thermostat, 'Floor Temperature', 'floor');
   }
-  const wrapper = new WattsThermostatAccessory(platform, accessory);
+  const wrapper = new SunstatThermostatAccessory(platform, accessory);
   await sleep(50);
   return { accessory, wrapper, platform, calls, logs };
 }

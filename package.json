@@ -1,19 +1,19 @@
 {
-  "name": "homebridge-watts-thermostat",
-  "displayName": "Homebridge Watts Thermostat",
-  "alias": "WattsThermostat",
+  "name": "homebridge-watts-home",
+  "displayName": "Homebridge Watts Home",
+  "alias": "WattsHome",
   "type": "module",
   "version": "0.2.0",
-  "description": "Homebridge plugin for Watts Home smart thermostats (SunStat, tekmar). Sign in with your Watts Home email and password.",
+  "description": "Homebridge plugin for Watts Home devices (SunStat floor-heating thermostats today, more to come). Sign in with your Watts Home email and password.",
   "author": "Cory Sytsma",
   "license": "Apache-2.0",
-  "homepage": "https://github.com/spurpoint/homebridge-watts-thermostat#readme",
+  "homepage": "https://github.com/spurpoint/homebridge-watts-home#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/spurpoint/homebridge-watts-thermostat.git"
+    "url": "https://github.com/spurpoint/homebridge-watts-home.git"
   },
   "bugs": {
-    "url": "https://github.com/spurpoint/homebridge-watts-thermostat/issues"
+    "url": "https://github.com/spurpoint/homebridge-watts-home/issues"
   },
   "keywords": [
     "floor-heating",

@@ -1,8 +1,8 @@
 {
-  "pluginAlias": "WattsThermostat",
+  "pluginAlias": "WattsHome",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "For Watts Home thermostats (SunStat, tekmar). Use the same email and password you use in the Watts Home app.",
+  "headerDisplay": "For Watts Home devices. Use the same email and password you use in the Watts Home app.",
   "footerDisplay": "The password is only used to sign in; after that the plugin keeps a refresh token in the Homebridge storage folder.",
   "schema": {
     "type": "object",
@@ -22,8 +22,14 @@
         }
       },
       "showSecondarySensor": {
-        "title": "Also show the other temperature as a separate sensor",
+        "title": "Also show the other temperature as a separate sensor (thermostats)",
         "description": "Off: one Thermostat tile only. On: adds the room or floor temperature (whichever the thermostat does not control to) as a linked sensor. Apple's Home app may show it as its own tile.",
+        "type": "boolean",
+        "default": false
+      },
+      "logDeviceDiagnostics": {
+        "title": "Log device details",
+        "description": "For bug reports and support requests. Writes each device's data to the Homebridge log at startup with names, IDs and addresses removed.",
         "type": "boolean",
         "default": false
       }
@@ -32,6 +38,7 @@
   "layout": [
     "email",
     "password",
-    "showSecondarySensor"
+    "showSecondarySensor",
+    "logDeviceDiagnostics"
   ]
 }
