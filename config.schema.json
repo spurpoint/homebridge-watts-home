@@ -7,16 +7,19 @@
   "schema": {
     "type": "object",
     "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "Watts Home"
+      },
       "email": {
         "title": "Watts Home Email",
         "type": "string",
-        "format": "email",
-        "required": true
+        "format": "email"
       },
       "password": {
         "title": "Watts Home Password",
         "type": "string",
-        "required": true,
         "x-schema-form": {
           "type": "password"
         }
@@ -33,7 +36,11 @@
         "type": "boolean",
         "default": false
       }
-    }
+    },
+    "required": [
+      "email",
+      "password"
+    ]
   },
   "layout": [
     "email",
