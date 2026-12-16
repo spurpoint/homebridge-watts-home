@@ -1,89 +1,129 @@
-import { Service, PlatformAccessory, CharacteristicValue } from 'homebridge';
-import { WattsThermostatPlatform } from './platform.js';
+import type { CharacteristicValue, PlatformAccessory, Service } from 'homebridge';
+import type { WattsThermostatPlatform } from './platform.js';
+import { ThermostatState, parseThermostat, toCelsius, toDeviceTemperature } from './thermostatState.js';
 import { describeError } from './wattsAuth.js';
 
+/** HomeKit only accepts letters, numbers, spaces and apostrophes in names, starting and ending with a letter or number. */
+export function safeName(name: unknown): string {
+  const cleaned = String(name ?? '').replace(/[^\p{L}\p{N} ']+/gu, ' ').replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  return cleaned || 'Thermostat';
+}
+
+const POLL_INTERVAL_MS = 60_000;
+/** After a change, re-read the device shortly so HomeKit shows what Watts actually accepted. */
+const REFRESH_AFTER_SET_MS = 3_000;
+
+/**
+ * One HomeKit accessory per Watts thermostat, shown as a single Thermostat tile.
+ *
+ *  - The Thermostat's current temperature is the sensor the device controls to (floor or room).
+ *  - Optionally ("showSecondarySensor") the other sensor is added as a linked temperature sensor.
+ *  - Modes are Off / Heat only (Watts has no cooling on these thermostats).
+ */
 export class WattsThermostatAccessory {
-  private roomTempService: Service;
-  private floorTempService: Service;
-  private roomTemperature: number;
-  private floorTemperature: number;
-  private targetFloorTemperature: number;
-  private targetFloorMin: number;
-  private targetFloorMax: number;
-  private targetFloorHold: number;
-  private heatingState: boolean;
+  private readonly displayName: string;
+  private readonly thermostat: Service;
+  private secondary?: Service;
+  private state?: ThermostatState;
+  private pollTimer?: NodeJS.Timeout;
+  private refreshTimer?: NodeJS.Timeout;
 
   constructor(
     private readonly platform: WattsThermostatPlatform,
     private readonly accessory: PlatformAccessory,
   ) {
-    this.roomTemperature = 20;
-    this.floorTemperature = 20;
-    this.targetFloorTemperature = 80;
-    this.targetFloorMin = 40;
-    this.targetFloorMax = 85;
-    this.targetFloorHold = 80;
-    this.heatingState = false;
+    const { Service, Characteristic } = this.platform;
+    const device = this.accessory.context.device;
+    const name = safeName(device.name);
+    this.displayName = name;
 
-    // Configure device info
-    this.accessory.getService(this.platform.Service.AccessoryInformation)!
-      .setCharacteristic(this.platform.Characteristic.Manufacturer, 'Watts')
-      .setCharacteristic(this.platform.Characteristic.Model, this.accessory.context.device.deviceModel.modelNumber)
-      .setCharacteristic(this.platform.Characteristic.SerialNumber, this.accessory.context.device.deviceId);
+    this.accessory.getService(Service.AccessoryInformation)!
+      .setCharacteristic(Characteristic.Manufacturer, 'Watts')
+      .setCharacteristic(Characteristic.Model, device.deviceModel?.modelNumber ?? 'Thermostat')
+      .setCharacteristic(Characteristic.SerialNumber, device.deviceId);
 
-    // ### Room temperature service (read-only temperature sensor) 
-    this.roomTempService = this.accessory.getService(this.platform.Service.TemperatureSensor) || 
-                          this.accessory.addService(this.platform.Service.TemperatureSensor, 'Room Temperature');
+    // Earlier versions exposed a "floor" Thermostat and a separate Room sensor. Drop them.
+    const legacyThermostat = this.accessory.getServiceById(Service.Thermostat, 'floor');
+    if (legacyThermostat) {
+      this.accessory.removeService(legacyThermostat);
+    }
+    for (const service of this.accessory.services.filter(s => s.UUID === Service.TemperatureSensor.UUID && !s.subtype)) {
+      this.accessory.removeService(service);
+    }
 
-    // Configure room temperature service
-    this.roomTempService.setCharacteristic(this.platform.Characteristic.Name, 'Room Temperature');
-    
-    this.roomTempService.getCharacteristic(this.platform.Characteristic.CurrentTemperature)
-      .onGet(this.getRoomTemperature.bind(this));
+    // ### The Thermostat (primary service)
+    this.thermostat = this.accessory.getService(Service.Thermostat) ?? this.accessory.addService(Service.Thermostat, name);
+    this.thermostat.setCharacteristic(Characteristic.Name, name);
+    this.thermostat.setPrimaryService(true);
 
-    // ### Floor temperature service
-    this.floorTempService = this.accessory.getService('Floor Temperature') ||
-                           this.accessory.addService(this.platform.Service.Thermostat, 'Floor Temperature', 'floor');
+    this.thermostat.getCharacteristic(Characteristic.CurrentTemperature)
+      .onGet(() => this.read(state => state.currentC));
 
-    // Configure floor temperature service (controllable)
-    this.floorTempService.setCharacteristic(this.platform.Characteristic.Name, 'Floor Temperature');
+    this.thermostat.getCharacteristic(Characteristic.TargetTemperature)
+      .setProps({ minValue: 4.5, maxValue: 29.5, minStep: 0.1 })
+      .onGet(() => this.read(state => state.targetC))
+      .onSet(this.setTargetTemperature.bind(this));
 
-    this.floorTempService.getCharacteristic(this.platform.Characteristic.CurrentTemperature)
-      .onGet(this.getFloorTemperature.bind(this));
+    // Watts thermostats heat or are off; there is no cooling or auto.
+    this.thermostat.getCharacteristic(Characteristic.CurrentHeatingCoolingState)
+      .setProps({ validValues: [Characteristic.CurrentHeatingCoolingState.OFF, Characteristic.CurrentHeatingCoolingState.HEAT] })
+      .onGet(() => this.read(state => (state.heating
+        ? Characteristic.CurrentHeatingCoolingState.HEAT
+        : Characteristic.CurrentHeatingCoolingState.OFF)));
 
-    this.floorTempService.getCharacteristic(this.platform.Characteristic.TargetTemperature)
-      .onGet(this.getTargetFloorTemperature.bind(this))
-      .onSet(this.setTargetFloorTemperature.bind(this))
-      .setProps({
-        minValue: this.fahrenheitToCelsius(this.targetFloorMin),
-        maxValue: this.fahrenheitToCelsius(this.targetFloorMax),
-        minStep: 0.5,
+    this.thermostat.getCharacteristic(Characteristic.TargetHeatingCoolingState)
+      .setProps({ validValues: [Characteristic.TargetHeatingCoolingState.OFF, Characteristic.TargetHeatingCoolingState.HEAT] })
+      .onGet(() => this.read(state => (state.modeOn
+        ? Characteristic.TargetHeatingCoolingState.HEAT
+        : Characteristic.TargetHeatingCoolingState.OFF)))
+      .onSet(this.setTargetMode.bind(this));
+
+    this.thermostat.getCharacteristic(Characteristic.TemperatureDisplayUnits)
+      .onGet(() => (this.state?.fahrenheit === false
+        ? Characteristic.TemperatureDisplayUnits.CELSIUS
+        : Characteristic.TemperatureDisplayUnits.FAHRENHEIT))
+      .onSet(() => {
+        // Display units are a per-device setting in the Watts app; HomeKit's choice is ignored.
       });
 
-    // Characteristics for floor temp service
-    this.floorTempService.getCharacteristic(this.platform.Characteristic.CurrentHeatingCoolingState)
-      .onGet(this.getCurrentHeatingCoolingState.bind(this));
+    // ### Optional second sensor, linked to the thermostat
+    const existing = this.accessory.getServiceById(Service.TemperatureSensor, 'other');
+    if (this.platform.config.showSecondarySensor) {
+      this.secondary = existing ?? this.accessory.addService(Service.TemperatureSensor, `${name} Room`, 'other');
+      this.thermostat.addLinkedService(this.secondary);
+      this.secondary.getCharacteristic(Characteristic.CurrentTemperature)
+        .onGet(() => this.read(state => state.otherC));
+    } else if (existing) {
+      this.accessory.removeService(existing);
+    }
 
-    this.floorTempService.getCharacteristic(this.platform.Characteristic.TargetHeatingCoolingState)
-      .onGet(this.getTargetHeatingCoolingState.bind(this))
-      .onSet(this.setTargetHeatingCoolingState.bind(this));
-
-    // Update values periodically
-    setInterval(() => {
-      this.updateValues();
-    }, 60000);
-
-    // Initial update
-    this.updateValues();
+    this.pollTimer = setInterval(() => void this.updateValues(), POLL_INTERVAL_MS);
+    this.platform.api.on('shutdown', () => this.stop());
+    void this.updateValues();
   }
 
-  private fahrenheitToCelsius(fahrenheit: number): number {
-    return Math.round(((fahrenheit - 32) * 5 / 9) * 10) / 10;
+  stop() {
+    clearInterval(this.pollTimer);
+    clearTimeout(this.refreshTimer);
   }
 
-  private celsiusToFahrenheit(celsius: number): number {
-    return Math.round(((celsius * 9 / 5) + 32) * 10) / 10;
+  // ----- HomeKit errors -----
+
+  private communicationError() {
+    const { HapStatusError, HAPStatus } = this.platform.api.hap;
+    return new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
   }
+
+  /** Read one value from the latest device state, or report "No Response" to HomeKit. */
+  private read<T extends CharacteristicValue>(pick: (state: ThermostatState) => T | undefined): T {
+    const value = this.state ? pick(this.state) : undefined;
+    if (value === undefined) {
+      throw this.communicationError();
+    }
+    return value;
+  }
+
+  // ----- reading from Watts -----
 
   async updateValues() {
     try {
@@ -91,107 +131,110 @@ export class WattsThermostatAccessory {
         this.accessory.context.locationId,
         this.accessory.context.device.deviceId,
       );
-
-      if (device?.data) {
-        const data = device.data;
-        
-        // Update room temperature (convert to Celsius for HomeKit)
-        if (data.Sensors?.Room?.Val) {
-          this.roomTemperature = data.Sensors.Room.Val;
-          this.roomTempService.updateCharacteristic(
-            this.platform.Characteristic.CurrentTemperature,
-            this.fahrenheitToCelsius(this.roomTemperature),
-          );
-        }
-
-        // Update floor temperature (convert to Celsius for HomeKit)
-        if (data.Sensors?.Floor?.Val) {
-          this.floorTemperature = data.Sensors.Floor.Val;
-          this.floorTempService.updateCharacteristic(
-            this.platform.Characteristic.CurrentTemperature,
-            this.fahrenheitToCelsius(this.floorTemperature),
-          );
-        }
-
-        // Update target floor temperature values and properties
-        if (data.Target?.Heat) {
-          this.targetFloorTemperature = parseFloat(data.Target.Heat);
-          this.targetFloorMin = parseFloat(data.Target.Min);
-          this.targetFloorMax = parseFloat(data.Target.Max);
-          this.targetFloorHold = parseFloat(data.Target.Hold);
-
-          // Update the characteristic properties with new min/max (in Celsius)
-          this.floorTempService.getCharacteristic(this.platform.Characteristic.TargetTemperature)
-            .setProps({
-              minValue: this.fahrenheitToCelsius(this.targetFloorMin),
-              maxValue: this.fahrenheitToCelsius(this.targetFloorMax),
-              minStep: 0.5,
-            });
-            
-          this.floorTempService.updateCharacteristic(
-            this.platform.Characteristic.TargetTemperature, 
-            this.fahrenheitToCelsius(this.targetFloorTemperature),
-          );
-        }
-
-        // Update heating state
-        this.heatingState = data.State?.Op === 'Heat';
-        this.floorTempService.updateCharacteristic(
-          this.platform.Characteristic.CurrentHeatingCoolingState,
-          this.heatingState ? 1 : 0,
-        );
+      this.state = parseThermostat(device);
+      if (this.state) {
+        this.publish(this.state);
+      } else {
+        this.platform.log.warn(`${this.accessory.displayName}: thermostat is offline or not reported by Watts.`);
+        this.publishOffline();
       }
     } catch (error) {
       this.platform.log.error(`Error updating values: ${describeError(error)}`);
     }
   }
 
-  async getRoomTemperature(): Promise<CharacteristicValue> {
-    return this.fahrenheitToCelsius(this.roomTemperature);
-  }
+  private publish(state: ThermostatState) {
+    const { Characteristic } = this.platform;
 
-  async getFloorTemperature(): Promise<CharacteristicValue> {
-    return this.fahrenheitToCelsius(this.floorTemperature);
-  }
+    // Keep HomeKit's range in step with the device before pushing values into it.
+    // Fahrenheit devices: a fine Celsius step keeps every whole degree F an exact HomeKit value
+    // (the write path rounds to the device's own step). Celsius devices: use the device's step.
+    this.thermostat.getCharacteristic(Characteristic.TargetTemperature)
+      .setProps({ minValue: state.minC, maxValue: state.maxC, minStep: state.fahrenheit ? 0.1 : state.stepDevice });
 
-  async getTargetFloorTemperature(): Promise<CharacteristicValue> {
-    return this.fahrenheitToCelsius(this.targetFloorTemperature);
-  }
+    if (state.currentC !== undefined) {
+      this.thermostat.updateCharacteristic(Characteristic.CurrentTemperature, state.currentC);
+    }
+    if (state.targetC !== undefined) {
+      this.thermostat.updateCharacteristic(
+        Characteristic.TargetTemperature,
+        Math.min(state.maxC, Math.max(state.minC, state.targetC)),
+      );
+    }
+    this.thermostat.updateCharacteristic(
+      Characteristic.CurrentHeatingCoolingState,
+      state.heating ? Characteristic.CurrentHeatingCoolingState.HEAT : Characteristic.CurrentHeatingCoolingState.OFF,
+    );
+    this.thermostat.updateCharacteristic(
+      Characteristic.TargetHeatingCoolingState,
+      state.modeOn ? Characteristic.TargetHeatingCoolingState.HEAT : Characteristic.TargetHeatingCoolingState.OFF,
+    );
+    this.thermostat.updateCharacteristic(
+      Characteristic.TemperatureDisplayUnits,
+      state.fahrenheit ? Characteristic.TemperatureDisplayUnits.FAHRENHEIT : Characteristic.TemperatureDisplayUnits.CELSIUS,
+    );
 
-  async setTargetFloorTemperature(value: CharacteristicValue) {
-    try {
-      // Convert Celsius value from HomeKit back to Fahrenheit for the API
-      const fahrenheitValue = this.celsiusToFahrenheit(value as number);
-      
-      await this.platform.wattsAPI.updateDeviceSettings(this.accessory.context.device.deviceId, {
-        Settings: {
-          HeatHold: fahrenheitValue,
-        },
-      });
-      this.targetFloorTemperature = fahrenheitValue;
-    } catch (error) {
-      this.platform.log.error(`Error setting floor temperature: ${describeError(error)}`);
+    if (this.secondary) {
+      this.secondary.updateCharacteristic(Characteristic.Name, `${this.displayName} ${state.otherName === 'room' ? 'Room' : 'Floor'}`);
+      if (state.otherC !== undefined) {
+        this.secondary.updateCharacteristic(Characteristic.CurrentTemperature, state.otherC);
+      }
     }
   }
 
-  async getCurrentHeatingCoolingState(): Promise<CharacteristicValue> {
-    return this.heatingState ? 1 : 0;
-  }
-
-  async getTargetHeatingCoolingState(): Promise<CharacteristicValue> {
-    return this.heatingState ? 1 : 0;
-  }
-
-  async setTargetHeatingCoolingState(value: CharacteristicValue) {
-    try {
-      await this.platform.wattsAPI.updateDeviceSettings(this.accessory.context.device.deviceId, {
-        Settings: {
-          Mode: value ? 'Heat' : 'Off',
-        },
-      });
-      this.heatingState = Boolean(value);
-    } catch (error) {
-      this.platform.log.error(`Error setting heating state: ${describeError(error)}`);
+  /** Make HomeKit show "No Response" instead of stale numbers. */
+  private publishOffline() {
+    const { Characteristic } = this.platform;
+    const error = this.communicationError();
+    for (const characteristic of [
+      Characteristic.CurrentTemperature,
+      Characteristic.TargetTemperature,
+      Characteristic.CurrentHeatingCoolingState,
+      Characteristic.TargetHeatingCoolingState,
+    ]) {
+      this.thermostat.updateCharacteristic(characteristic, error);
     }
+    this.secondary?.updateCharacteristic(Characteristic.CurrentTemperature, error);
+  }
+
+  // ----- writing to Watts -----
+
+  private async setTargetTemperature(value: CharacteristicValue) {
+    const state = this.state;
+    if (!state) {
+      throw this.communicationError();
+    }
+    const deviceTemperature = toDeviceTemperature(value as number, state);
+    await this.send({ HeatHold: deviceTemperature }, 'target temperature');
+    state.targetC = toCelsius(deviceTemperature, state.fahrenheit);
+    this.refreshSoon();
+  }
+
+  private async setTargetMode(value: CharacteristicValue) {
+    const state = this.state;
+    if (!state) {
+      throw this.communicationError();
+    }
+    const on = value === this.platform.Characteristic.TargetHeatingCoolingState.HEAT;
+    await this.send({ Mode: on ? state.modeOnValue : state.modeOffValue }, 'mode');
+    state.modeOn = on;
+    if (!on) {
+      state.heating = false;
+    }
+    this.refreshSoon();
+  }
+
+  private async send(settings: { Mode?: string; HeatHold?: number }, what: string) {
+    try {
+      await this.platform.wattsAPI.updateDeviceSettings(this.accessory.context.device.deviceId, { Settings: settings });
+    } catch (error) {
+      this.platform.log.error(`Error setting ${what}: ${describeError(error)}`);
+      throw this.communicationError();
+    }
+  }
+
+  private refreshSoon() {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => void this.updateValues(), REFRESH_AFTER_SET_MS);
   }
 }

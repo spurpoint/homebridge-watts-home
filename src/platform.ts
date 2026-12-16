@@ -55,8 +55,11 @@ export class WattsThermostatPlatform implements DynamicPlatformPlugin {
       const devices = userInfo.body.defaultLocationDevices;
       const locationId = userInfo.body.defaultLocationId;
 
+      const currentUuids = new Set<string>();
+
       for (const device of devices) {
         const uuid = this.api.hap.uuid.generate(device.deviceId);
+        currentUuids.add(uuid);
         const existingAccessory = this.accessories.find(accessory => accessory.UUID === uuid);
 
         if (existingAccessory) {
@@ -71,6 +74,13 @@ export class WattsThermostatPlatform implements DynamicPlatformPlugin {
           new WattsThermostatAccessory(this, accessory);
           this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
         }
+      }
+
+      // Forget thermostats that were removed from the Watts account.
+      const stale = this.accessories.filter(accessory => !currentUuids.has(accessory.UUID));
+      if (Array.isArray(devices) && stale.length > 0) {
+        this.log.info('Removing accessories no longer in the Watts account:', stale.map(a => a.displayName).join(', '));
+        this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
       }
     } catch (error) {
       this.log.error(`Error discovering devices: ${describeError(error)}`);

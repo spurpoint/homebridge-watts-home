@@ -22,6 +22,19 @@ Untested, but may work:
 - SunStat Connect Thermostat.
 - SunStat Connect Plus.
 
+### How it appears in HomeKit
+
+Each thermostat is **one accessory with one Thermostat tile**:
+
+- **Current temperature:** the sensor the thermostat actually controls to (floor or room, from the Watts `Target.Sensor` setting).
+- **Target temperature:** whole degrees within the thermostat's own range, in the account's units. HomeKit converts for display.
+- **Mode:** Off or Heat. Watts thermostats have no cooling or auto mode, so those are not offered. The mode shows what is *set*, not whether it is heating at this moment; "Heating" appears separately while the thermostat is calling for heat.
+- **Offline or unreachable:** HomeKit shows "No Response" instead of old numbers, and a failed change is reported as failed.
+
+The other sensor (room or floor, whichever the thermostat does not control to) is hidden by default so you get a single tile. Turn on **Also show the other temperature as a separate sensor** to add it as a linked temperature sensor. The Apple Home app may then show it as its own tile; apps such as Eve show it together with the thermostat.
+
+Setting a temperature sets a hold (`HeatHold`) on the thermostat. If the thermostat has a schedule enabled, the next schedule event may change it again.
+
 ### Config
 
 Use the same email and password you use in the Watts Home app:

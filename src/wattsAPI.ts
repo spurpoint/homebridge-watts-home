@@ -12,7 +12,7 @@ export interface WattsDevice { deviceId: string; isConnected?: boolean; data?: a
 
 interface DeviceSettings {
   Settings: {
-    Mode?: 'Heat' | 'Off';
+    Mode?: string;
     HeatHold?: number;
   };
 }
@@ -72,6 +72,8 @@ export class WattsAPI {
       settings,
       { headers: await this.authHeaders() },
     );
+    // The next read must see the change, not a cached copy.
+    this.locationCache.clear();
     return response.data;
   }
 }

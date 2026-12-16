@@ -20,11 +20,18 @@
         "x-schema-form": {
           "type": "password"
         }
+      },
+      "showSecondarySensor": {
+        "title": "Also show the other temperature as a separate sensor",
+        "description": "Off: one Thermostat tile only. On: adds the room or floor temperature (whichever the thermostat does not control to) as a linked sensor. Apple's Home app may show it as its own tile.",
+        "type": "boolean",
+        "default": false
       }
     }
   },
   "layout": [
     "email",
-    "password"
+    "password",
+    "showSecondarySensor"
   ]
 }
