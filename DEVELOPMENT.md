@@ -148,6 +148,12 @@ Captured traffic contains tokens, your name, email and device IDs. Never commit 
    npm publish
    ```
 
-5. Tag the release in git (`v<version>`) and create a GitHub release.
+5. Publish from the npm account whose name you want shown. The Homebridge UI shows that account's name (for example `@spurpoint`) under the plugin's name, and takes the *Plugin Homepage* link from the published package. Both appear only after the package is on npm.
+6. Tag the release in git (`v<version>`) and create a GitHub release.
 
 `prepublishOnly` runs lint and the tests, so a failing check stops the publish.
+
+### How the plugin is listed in the Homebridge UI
+
+- The title is `displayName` in `package.json` ("Watts Home"). 
+- The heart and donate window come from `funding` in `package.json`, but the UI only shows them for plugins on Homebridge's [verified list](https://github.com/homebridge/homebridge/wiki/Verified-Plugins).

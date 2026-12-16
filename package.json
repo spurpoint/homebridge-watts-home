@@ -1,12 +1,16 @@
 {
   "name": "homebridge-watts-home",
-  "displayName": "Homebridge Watts Home",
+  "displayName": "Watts Home",
   "alias": "WattsHome",
   "type": "module",
   "version": "0.2.0",
   "description": "Homebridge plugin for Watts Home devices (SunStat floor-heating thermostats today, more to come). Sign in with your Watts Home email and password.",
   "author": "Cory Sytsma",
   "license": "Apache-2.0",
+  "funding": {
+    "type": "buymeacoffee",
+    "url": "https://buymeacoffee.com/spurpoint"
+  },
   "homepage": "https://github.com/spurpoint/homebridge-watts-home#readme",
   "repository": {
     "type": "git",

@@ -6,6 +6,9 @@
 [![npm](https://img.shields.io/npm/v/homebridge-watts-home)](https://www.npmjs.com/package/homebridge-watts-home)
 ![npm downloads](https://img.shields.io/npm/dm/homebridge-watts-home)
 [![verified-by-homebridge](https://badgen.net/badge/homebridge/unverified)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-spurpoint-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/spurpoint)
+
+If this plugin is useful to you, you can [buy me a coffee](https://buymeacoffee.com/spurpoint).
 
 > **Unofficial.** This project is not affiliated with, endorsed by, or supported by Watts. It uses the same cloud service as the Watts Home app, which Watts can change at any time, and that may stop the plugin from working until it is updated. Use it at your own risk.
 
