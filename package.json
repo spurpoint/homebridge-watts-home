@@ -3,8 +3,8 @@
   "displayName": "Homebridge Watts Thermostat",
   "alias": "WattsThermostat",
   "type": "module",
-  "version": "0.1.7",
-  "description": "Homebridge plugin for Watts Smart Thermostats.",
+  "version": "0.2.0",
+  "description": "Homebridge plugin for Watts Home smart thermostats (SunStat, tekmar). Sign in with your Watts Home email and password.",
   "author": "Cory Sytsma",
   "license": "Apache-2.0",
   "homepage": "https://github.com/spurpoint/homebridge-watts-thermostat#readme",
@@ -16,19 +16,28 @@
     "url": "https://github.com/spurpoint/homebridge-watts-thermostat/issues"
   },
   "keywords": [
+    "floor-heating",
     "homebridge",
     "homebridge-plugin",
     "homebridge-watts",
     "homebridge-watts-home",
+    "homekit",
     "hoobs",
     "hoobs-plugin",
-    "homekit",
     "siri",
+    "sunstat",
+    "tekmar",
+    "thermostat",
     "watts",
-    "watts-home",
-    "thermostat"
+    "watts-home"
   ],
   "main": "dist/index.js",
+  "files": [
+    "dist",
+    "config.schema.json",
+    "LICENSE",
+    "README.md"
+  ],
   "engines": {
     "node": "^18.20.4 || ^20.18.0 || ^22.10.0",
     "homebridge": "^1.8.0 || ^2.0.0-beta.0"
@@ -36,14 +45,16 @@
   "scripts": {
     "build": "rimraf ./dist && tsc",
     "lint": "eslint . --max-warnings=0",
-    "prepublishOnly": "npm run lint && npm run build",
-    "watch": "npm run build && npm link && nodemon"
+    "prepublishOnly": "npm run lint && npm test",
+    "watch": "npm run build && npm link && nodemon",
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "dependencies": {
     "axios": "^1.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",
+    "@homebridge/hap-nodejs": "^2.0.3-beta.0",
     "@types/eslint__js": "^8.42.3",
     "@types/node": "^22.8.6",
     "eslint": "^9.14.0",

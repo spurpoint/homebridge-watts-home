@@ -207,6 +207,10 @@ export class WattsThermostatAccessory {
     const deviceTemperature = toDeviceTemperature(value as number, state);
     await this.send({ HeatHold: deviceTemperature }, 'target temperature');
     state.targetC = toCelsius(deviceTemperature, state.fahrenheit);
+    // Show the value the device actually accepted (whole degrees) straight away. HomeKit stores the
+    // requested value once this handler returns, so correct it right afterwards.
+    const accepted = state.targetC;
+    setImmediate(() => this.thermostat.updateCharacteristic(this.platform.Characteristic.TargetTemperature, accepted));
     this.refreshSoon();
   }
 

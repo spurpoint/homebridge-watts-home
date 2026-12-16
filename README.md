@@ -1,21 +1,30 @@
 # Homebridge Watts Thermostat
 
-This plugin provides Homebridge functionality to control some Watts Thermostats. It was developed and tested with SunStat Core Plus for a heated floor.
+[Homebridge](https://homebridge.io) plugin for **Watts Home** smart thermostats (SunStat and tekmar). It shows each thermostat in Apple Home as a single Thermostat tile, and signs in with the same email and password you use in the Watts Home app. It was developed and tested with a SunStat Core Plus for a heated floor.
 
 [![Build and Lint](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/build.yml)
-[![CodeQL](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-thermostat/actions/workflows/codeql-analysis.yml)
-
+[![npm](https://img.shields.io/npm/v/homebridge-watts-thermostat)](https://www.npmjs.com/package/homebridge-watts-thermostat)
+![npm downloads](https://img.shields.io/npm/dm/homebridge-watts-thermostat)
 [![verified-by-homebridge](https://badgen.net/badge/homebridge/unverified)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
-![Snyk Vulnerabilities for npm package](https://img.shields.io/snyk/vulnerabilities/npm/homebridge-watts-thermostat)
-![npm](https://img.shields.io/npm/dm/homebridge-watts)
 
+> **Unofficial.** This project is not affiliated with, endorsed by, or supported by Watts. It uses the same cloud service as the Watts Home app, which Watts can change at any time, and that may stop the plugin from working until it is updated. Use it at your own risk.
+
+### Installation
+
+In the Homebridge UI, open **Plugins**, search for `homebridge-watts-thermostat`, and click **Install**. Or from a terminal:
+
+```bash
+npm install -g homebridge-watts-thermostat
+```
+
+Then open the plugin's **Settings**, enter your Watts Home email and password, and restart Homebridge.
 
 ### Current device types
 
 Tested and validated
-- SunStat Command Plus: 
+- SunStat Core Plus
 
-Untested, but may work:
+Untested, but they use the same Watts Home service and may work:
 - tekmar WiFi Setpoint Control 170.
 - tekmar WiFi Thermostats 561, 562, 563, 564, 564B.
 - tekmar WiFi Snow Melting Control 670 and 671.
@@ -56,9 +65,21 @@ On first start the plugin signs in the same way the Watts Home app does (Azure A
 Notes:
 
 - Create the Watts account and add your thermostat in the Watts Home app first.
+- The plugin needs Homebridge 1.8 or newer (or 2.0 beta) and Node.js 18.20, 20.18 or 22.10 or newer.
+- Only one `WattsThermostat` entry is allowed in `config.json`.
 - If your account uses multi-factor authentication or shows a CAPTCHA at sign-in, automatic sign-in will not work.
 - Three optional settings are not shown in the Homebridge UI. Add them to `config.json` by hand only if Watts changes something: `apiBaseUrl` (the API address, default `https://home.watts.com/api`), `clientId` (the app's client ID) and `refreshToken` (a token from a capture, used once as a starting token).
 - If sign-in fails, the Homebridge log shows why (for example "Watts rejected the email/password"). Passwords and tokens are never logged.
+
+### Troubleshooting
+
+| Log message | What to do |
+|---|---|
+| `Watts rejected the email/password` | Check the email and password. The email must match the one on your Watts account exactly. |
+| `did not finish the sign-in ... multi-factor` | The account needs an extra step (MFA, CAPTCHA or new terms). Sign in once with the Watts Home app, or use an account without MFA. |
+| Thermostat shows "No Response" in Home | The thermostat is offline in the Watts Home app, or Watts is unreachable. Check the Homebridge log. |
+| `HTTP 404` or `HTTP 403` on every request | Watts may have moved its API. See *Advanced* below, and please open an issue. |
+| Thermostat missing after an upgrade | Remove the cached accessory in Homebridge (Settings > Remove Single Cached Accessory) and restart. |
 
 ### Advanced: inspecting the app's network traffic
 
