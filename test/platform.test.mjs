@@ -18,7 +18,7 @@ class FakeAccessory extends hap.Accessory {
 const sunstat = { deviceId: 'dev-sun', name: 'Master Bathroom', deviceModel: { modelNumber: 'SunstatCorePlus', deviceType: { name: 'Thermostat' } } };
 const tekmar = { deviceId: 'dev-tek', name: 'Garage', deviceModel: { modelNumber: 'tekmar 561', deviceType: { name: 'Thermostat' } } };
 
-async function run({ devices, cached = [], config = {} }) {
+async function run({ devices, cached = [], config = {}, breakDevice }) {
   const directory = mkdtempSync(join(tmpdir(), 'watts-platform-'));
   const handlers = {};
   const registered = [];
@@ -46,6 +46,17 @@ async function run({ devices, cached = [], config = {} }) {
     getLocationDevices: async () => devices.map(device => ({ ...device, data: sampleDevice().data })),
     getDevice: async () => sampleDevice(),
   };
+  if (breakDevice) {
+    const original = platform.api.platformAccessory;
+    platform.api.platformAccessory = class extends original {
+      constructor(name, uuid) {
+        if (name === breakDevice) {
+          throw new Error('boom');
+        }
+        super(name, uuid);
+      }
+    };
+  }
   for (const accessory of cached) {
     platform.configureAccessory(accessory);
   }
@@ -95,4 +106,11 @@ test('asks for credentials when none are configured', () => {
   const log = Object.assign(() => undefined, { info: () => undefined, warn: () => undefined, error: message => logs.push(message) });
   new WattsHomePlatform(log, {}, { hap, on: () => undefined, user: { storagePath: () => tmpdir() } });
   assert.ok(logs.some(line => /email.*password/.test(line)));
+});
+
+test('one device that fails to set up does not stop the others', async () => {
+  const second = { ...sunstat, deviceId: 'dev-sun-2', name: 'Guest Bathroom' };
+  const { registered, logs } = await run({ devices: [sunstat, second], breakDevice: 'Master Bathroom' });
+  assert.deepEqual(registered.map(accessory => accessory.displayName), ['Guest Bathroom']);
+  assert.ok(logs.some(line => line.includes('Could not set up "Master Bathroom"') && line.includes('boom')));
 });

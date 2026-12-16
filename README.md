@@ -70,7 +70,7 @@ On first start the plugin signs in the same way the Watts Home app does (Azure A
 Notes:
 
 - Create the Watts account and add your thermostat in the Watts Home app first.
-- The plugin needs Homebridge 1.8 or newer (or 2.0 beta) and Node.js 18.20, 20.18 or 22.10 or newer.
+- The plugin needs Homebridge 1.8 or newer (or 2.0 beta) and Node.js 22.10, 24 or 26.
 - Only one `WattsHome` entry is allowed in `config.json`.
 - Devices in your account's default location are used. Devices in other Watts Home locations are not included yet.
 - If your account uses multi-factor authentication or shows a CAPTCHA at sign-in, automatic sign-in will not work.

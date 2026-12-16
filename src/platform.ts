@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { API, Characteristic, DynamicPlatformPlugin, Logger, PlatformAccessory, PlatformConfig, Service } from 'homebridge';
 import { describeDevice, findHandler } from './devices/index.js';
-import type { WattsUserDevice } from './devices/index.js';
+import type { DeviceHandler, WattsUserDevice } from './devices/index.js';
 import { redactDiagnostics } from './diagnostics.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { WattsAPI } from './wattsAPI.js';
@@ -39,7 +39,7 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
     this.configured = true;
 
     this.api.on('didFinishLaunching', () => {
-      this.discoverDevices();
+      void this.discoverDevices();
     });
   }
 
@@ -73,19 +73,11 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
 
         const uuid = this.api.hap.uuid.generate(device.deviceId);
         currentUuids.add(uuid);
-        const existingAccessory = this.accessories.find(accessory => accessory.UUID === uuid);
-
-        if (existingAccessory) {
-          this.log.info(`Restoring ${handler.description} from cache:`, existingAccessory.displayName);
-          existingAccessory.context.locationId = locationId;
-          handler.create(this, existingAccessory);
-        } else {
-          this.log.info(`Adding ${handler.description}:`, device.name);
-          const accessory = new this.api.platformAccessory(device.name, uuid);
-          accessory.context.device = device;
-          accessory.context.locationId = locationId;
-          handler.create(this, accessory);
-          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        try {
+          this.setUpDevice(handler, device, uuid, locationId);
+        } catch (error) {
+          // One misbehaving device must not stop the others from loading.
+          this.log.error(`Could not set up "${device.name}": ${describeError(error)}`);
         }
       }
 
@@ -105,6 +97,23 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
       }
     } catch (error) {
       this.log.error(`Error discovering devices: ${describeError(error)}`);
+    }
+  }
+
+  private setUpDevice(handler: DeviceHandler, device: WattsUserDevice, uuid: string, locationId: string) {
+    const existingAccessory = this.accessories.find(accessory => accessory.UUID === uuid);
+
+    if (existingAccessory) {
+      this.log.info(`Restoring ${handler.description} from cache:`, existingAccessory.displayName);
+      existingAccessory.context.locationId = locationId;
+      handler.create(this, existingAccessory);
+    } else {
+      this.log.info(`Adding ${handler.description}:`, device.name);
+      const accessory = new this.api.platformAccessory(device.name, uuid);
+      accessory.context.device = device;
+      accessory.context.locationId = locationId;
+      handler.create(this, accessory);
+      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
     }
   }
 

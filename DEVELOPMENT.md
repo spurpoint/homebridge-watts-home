@@ -4,7 +4,7 @@ Notes for working on `homebridge-watts-home`. For using the plugin, see [README.
 
 ## Requirements
 
-- Node.js 18.20, 20.18 or 22.10 or newer
+- Node.js 22.10, 24 or 26
 - A Watts Home account with at least one thermostat (needed for live testing only; the automated tests use simulated responses)
 
 ## Project layout
