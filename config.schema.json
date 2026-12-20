@@ -2,7 +2,7 @@
   "pluginAlias": "WattsHome",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "For Watts Home devices. Use the same email and password you use in the Watts Home app.",
+  "headerDisplay": "Homebridge plugin for Watts Home devices (SunStat heated floor thermostats currently, more to come). Should work with any heated floor product that is controlled by the Watts Home mobile app.\n\nUse the same email and password you use in the Watts Home app.",
   "footerDisplay": "The password is only used to sign in; after that the plugin keeps a refresh token in the Homebridge storage folder.",
   "schema": {
     "type": "object",

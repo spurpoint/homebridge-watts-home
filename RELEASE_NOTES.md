@@ -1,3 +1,60 @@
+## Homebridge Watts Home 0.2.3
+
+### What's changed
+
+- Updated the plugin description and the text at the top of the settings screen.
+- Fixed the automated build, which began failing after a dependency update, and added a lockfile so builds use known versions.
+
+No changes to how the plugin works, signs in, or shows your thermostats in Home.
+
+### Install or upgrade
+
+In the Homebridge UI, open **Plugins**, find **Watts Home**, and click **Update**. Or from a terminal:
+
+```bash
+npm install -g homebridge-watts-home
+```
+
+Please report problems at <https://github.com/spurpoint/homebridge-watts-home/issues>.
+
+## Homebridge Watts Home 0.2.2
+
+### What's changed
+
+- Declares HomeKit (HAP) support in the package keywords, so Homebridge can identify how the plugin publishes accessories.
+- Tidies the settings schema: required fields (email and password) are now listed the standard way, and a plugin name field is included.
+
+No changes to how the plugin works, signs in, or shows your thermostats in Home.
+
+### Install or upgrade
+
+In the Homebridge UI, open **Plugins**, find **Watts Home**, and click **Update**. Or from a terminal:
+
+```bash
+npm install -g homebridge-watts-home
+```
+
+Please report problems at <https://github.com/spurpoint/homebridge-watts-home/issues>.
+
+## Homebridge Watts Home 0.2.1
+
+### What's changed
+
+- **Node.js 22, 24 and 26 are now the supported versions.** Node.js 18 and 20 are no longer supported. If you are still on one of them, update Node.js before upgrading the plugin.
+- **A problem with one device no longer affects the others.** If a single thermostat can't be set up, the plugin logs which one and carries on with the rest.
+
+No changes to settings, sign-in, or how your thermostats appear in Home.
+
+### Install or upgrade
+
+In the Homebridge UI, open **Plugins**, find **Watts Home**, and click **Update**. Or from a terminal:
+
+```bash
+npm install -g homebridge-watts-home
+```
+
+Please report problems at <https://github.com/spurpoint/homebridge-watts-home/issues>.
+
 ## Homebridge Watts Home 0.2.0
 
 First release of a Homebridge plugin for **Watts Home** devices. It supports **SunStat floor-heating thermostats**, which appear in Apple Home as a single Thermostat tile. Support for other Watts Home products is planned.

@@ -6,7 +6,6 @@ sample-messages
 
 # ------------- Defaults ------------- #
 .DS_Store
-package-lock.json
 
 # Logs
 logs

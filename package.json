@@ -3,8 +3,8 @@
   "displayName": "Watts Home",
   "alias": "WattsHome",
   "type": "module",
-  "version": "0.2.2",
-  "description": "Homebridge plugin for Watts Home devices (SunStat floor-heating thermostats today, more to come). Sign in with your Watts Home email and password.",
+  "version": "0.2.3",
+  "description": "Homebridge plugin for Watts Home devices (SunStat heated floor thermostats currently, more to come). View and control your heated floor. Should work with any heated floor product that is controlled by the Watts Home mobile app.",
   "author": "Cory Sytsma",
   "license": "Apache-2.0",
   "funding": {
