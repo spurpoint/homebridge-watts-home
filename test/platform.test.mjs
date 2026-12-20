@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { test } from 'node:test';
 import hap from '@homebridge/hap-nodejs';
 import { WattsHomePlatform } from '../dist/platform.js';
+import { WattsCredentialsError } from '../dist/wattsAuth.js';
 import { sampleDevice } from './helpers.mjs';
 
 class FakeAccessory extends hap.Accessory {
@@ -18,7 +19,7 @@ class FakeAccessory extends hap.Accessory {
 const sunstat = { deviceId: 'dev-sun', name: 'Master Bathroom', deviceModel: { modelNumber: 'SunstatCorePlus', deviceType: { name: 'Thermostat' } } };
 const tekmar = { deviceId: 'dev-tek', name: 'Garage', deviceModel: { modelNumber: 'tekmar 561', deviceType: { name: 'Thermostat' } } };
 
-async function run({ devices, cached = [], config = {}, breakDevice }) {
+async function run({ devices, cached = [], config = {}, breakDevice, userInfo, authenticate }) {
   const directory = mkdtempSync(join(tmpdir(), 'watts-platform-'));
   const handlers = {};
   const registered = [];
@@ -34,15 +35,16 @@ async function run({ devices, cached = [], config = {}, breakDevice }) {
     user: { storagePath: () => directory },
     platformAccessory: FakeAccessory,
     on: (event, callback) => {
-      handlers[event] = callback;
+      (handlers[event] ??= []).push(callback);
     },
     registerPlatformAccessories: (_plugin, _platform, accessories) => registered.push(...accessories),
     unregisterPlatformAccessories: (_plugin, _platform, accessories) => unregistered.push(...accessories),
   };
   const platform = new WattsHomePlatform(log, { email: 'me@example.com', password: 'pw', ...config }, api);
+  platform.retryDelayMs = 5;
   platform.wattsAPI = {
-    authenticate: async () => undefined,
-    getUserInfo: async () => ({ body: { defaultLocationId: 'loc', defaultLocationDevices: devices } }),
+    authenticate: authenticate ?? (async () => undefined),
+    getUserInfo: userInfo ?? (async () => ({ body: { defaultLocationId: 'loc', defaultLocationDevices: devices } })),
     getLocationDevices: async () => devices.map(device => ({ ...device, data: sampleDevice().data })),
     getDevice: async () => sampleDevice(),
   };
@@ -62,7 +64,7 @@ async function run({ devices, cached = [], config = {}, breakDevice }) {
   }
   await platform.discoverDevices();
   await sleep(30);
-  handlers.shutdown?.();
+  handlers.shutdown?.forEach(callback => callback());
   rmSync(directory, { recursive: true, force: true });
   return { registered, unregistered, logs };
 }
@@ -113,4 +115,59 @@ test('one device that fails to set up does not stop the others', async () => {
   const { registered, logs } = await run({ devices: [sunstat, second], breakDevice: 'Master Bathroom' });
   assert.deepEqual(registered.map(accessory => accessory.displayName), ['Guest Bathroom']);
   assert.ok(logs.some(line => line.includes('Could not set up "Master Bathroom"') && line.includes('boom')));
+});
+
+const cachedSunstat = () => {
+  const accessory = new FakeAccessory('Master Bathroom', hap.uuid.generate('dev-sun'));
+  accessory.context = { device: sunstat };
+  return accessory;
+};
+const reply = devices => ({ body: { defaultLocationId: 'loc', defaultLocationDevices: devices } });
+
+test('keeps cached thermostats when the reply has no device list, then retries', async () => {
+  for (const broken of [{ body: {} }, { body: { defaultLocationDevices: null } }, {}]) {
+    let calls = 0;
+    const { unregistered, logs } = await run({
+      devices: [sunstat],
+      cached: [cachedSunstat()],
+      userInfo: async () => (++calls === 1 ? broken : reply([sunstat])),
+    });
+    assert.equal(unregistered.length, 0);
+    assert.equal(calls, 2);
+    assert.ok(logs.some(line => line.includes('did not return a device list')));
+    assert.ok(logs.some(line => line.includes('Restoring')));
+  }
+});
+
+test('an empty device list still removes thermostats', async () => {
+  const { unregistered } = await run({ devices: [], cached: [cachedSunstat()] });
+  assert.equal(unregistered.length, 1);
+});
+
+test('retries start-up until Watts is reachable', async () => {
+  let calls = 0;
+  const { registered, logs } = await run({
+    devices: [sunstat],
+    authenticate: async () => {
+      if (++calls < 3) {
+        throw new Error('network down');
+      }
+    },
+  });
+  assert.equal(registered.length, 1);
+  assert.equal(calls, 3);
+  assert.equal(logs.filter(line => line.includes('Trying again')).length, 2);
+});
+
+test('does not retry a refused password', async () => {
+  let calls = 0;
+  const { logs } = await run({
+    devices: [sunstat],
+    authenticate: async () => {
+      calls++;
+      throw new WattsCredentialsError('Watts rejected the email/password: nope.');
+    },
+  });
+  assert.equal(calls, 1);
+  assert.ok(logs.some(line => line.includes('restart Homebridge')));
 });

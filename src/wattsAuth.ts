@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Logger } from 'homebridge';
+import { REQUEST_TIMEOUT_MS } from './settings.js';
 
 /**
  * Login for the Watts Home service.
@@ -41,6 +42,9 @@ export class WattsAuthError extends Error {
     this.name = 'WattsAuthError';
   }
 }
+
+/** Watts refused the email or password. Trying again with the same ones could lock the account. */
+export class WattsCredentialsError extends WattsAuthError {}
 
 /** A log-safe description of an error. Never log raw axios errors: they contain request bodies and headers. */
 export function describeError(error: unknown): string {
@@ -228,6 +232,7 @@ export class WattsAuth {
   private tokenExpiresAt = 0;
   private refreshToken: string | null = null;
   private inFlight: Promise<string> | null = null;
+  private rejected: WattsCredentialsError | null = null;
 
   constructor(
     private readonly email: string,
@@ -267,7 +272,18 @@ export class WattsAuth {
         this.refreshToken = null;
       }
     }
-    await this.signIn();
+    // The configuration is only re-read on restart, so a refused password is never sent again before then.
+    if (this.rejected) {
+      throw this.rejected;
+    }
+    try {
+      await this.signIn();
+    } catch (error) {
+      if (error instanceof WattsCredentialsError) {
+        this.rejected = error;
+      }
+      throw error;
+    }
     return this.accessToken!;
   }
 
@@ -277,7 +293,10 @@ export class WattsAuth {
       scope: SCOPE,
       grant_type: 'refresh_token',
       refresh_token: this.refreshToken!,
-    }), { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    }), {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: REQUEST_TIMEOUT_MS,
+    });
     this.applyTokens(response.data);
   }
 
@@ -383,7 +402,10 @@ export class WattsAuth {
       code,
       redirect_uri: this.redirectUri,
       code_verifier: verifier,
-    }), { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    }), {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      timeout: REQUEST_TIMEOUT_MS,
+    });
     this.applyTokens(token.data);
     this.log.info('Signed in to Watts Home.');
   }
@@ -398,8 +420,8 @@ export class WattsAuth {
     if (String(body.status) === '200' && response.status === 200) {
       return;
     }
-    if (body.message) {
-      throw new WattsAuthError(`Watts rejected the email/password: ${body.message}`);
+    if (body.message && response.status < 500) {
+      throw new WattsCredentialsError(`Watts rejected the email/password: ${body.message}`);
     }
     throw new WattsAuthError(`Watts did not accept the sign-in form (HTTP ${response.status}).`);
   }
@@ -420,6 +442,7 @@ export class WattsAuth {
         method: currentMethod,
         data,
         maxRedirects: 0,
+        timeout: REQUEST_TIMEOUT_MS,
         validateStatus: () => true,
         responseType: 'text',
         transformResponse: body => body,

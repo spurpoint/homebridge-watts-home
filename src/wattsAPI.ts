@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { REQUEST_TIMEOUT_MS } from './settings.js';
 import { WattsAuth } from './wattsAuth.js';
 
 /** Watts has moved this before; it can be overridden with `apiBaseUrl` in the config. */
@@ -21,7 +22,11 @@ export class WattsAPI {
   private readonly baseUrl: string;
   private readonly locationCache = new Map<string, { at: number; devices: WattsDevice[] }>();
 
-  constructor(private readonly auth: WattsAuth, baseUrl?: string) {
+  constructor(
+    private readonly auth: WattsAuth,
+    baseUrl?: string,
+    private readonly timeout = REQUEST_TIMEOUT_MS,
+  ) {
     this.baseUrl = (baseUrl || DEFAULT_API_URL).replace(/\/+$/, '');
   }
 
@@ -37,13 +42,17 @@ export class WattsAPI {
     };
   }
 
+  private async requestOptions() {
+    return { headers: await this.authHeaders(), timeout: this.timeout };
+  }
+
   /** Make sure we can sign in (logs in or refreshes). Throws a readable error on failure. */
   async authenticate() {
     await this.auth.getAccessToken();
   }
 
   async getUserInfo() {
-    const response = await axios.get(`${this.baseUrl}/User`, { headers: await this.authHeaders() });
+    const response = await axios.get(`${this.baseUrl}/User`, await this.requestOptions());
     return response.data;
   }
 
@@ -53,7 +62,7 @@ export class WattsAPI {
     if (cached && Date.now() - cached.at < LOCATION_CACHE_MS) {
       return cached.devices;
     }
-    const request = axios.get(`${this.baseUrl}/Location/${locationId}/Devices`, { headers: await this.authHeaders() })
+    const request = axios.get(`${this.baseUrl}/Location/${locationId}/Devices`, await this.requestOptions())
       .then(response => (response.data?.body ?? []) as WattsDevice[]);
     // Cache the promise's result; thermostats at the same location share one request.
     const devices = await request;
@@ -70,7 +79,7 @@ export class WattsAPI {
     const response = await axios.patch(
       `${this.baseUrl}/Device/${deviceId}`,
       settings,
-      { headers: await this.authHeaders() },
+      await this.requestOptions(),
     );
     // The next read must see the change, not a cached copy.
     this.locationCache.clear();

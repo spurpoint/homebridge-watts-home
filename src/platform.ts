@@ -5,7 +5,11 @@ import type { DeviceHandler, WattsUserDevice } from './devices/index.js';
 import { redactDiagnostics } from './diagnostics.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { WattsAPI } from './wattsAPI.js';
-import { WattsAuth, describeError } from './wattsAuth.js';
+import { WattsAuth, WattsCredentialsError, describeError } from './wattsAuth.js';
+
+/** Wait before the first retry of a failed start-up; doubles each time up to the maximum. */
+const FIRST_RETRY_MS = 30_000;
+const MAX_RETRY_MS = 5 * 60_000;
 
 export class WattsHomePlatform implements DynamicPlatformPlugin {
   public readonly Service: typeof Service;
@@ -13,6 +17,9 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
   private readonly accessories: PlatformAccessory[] = [];
   public readonly wattsAPI!: WattsAPI;
   private configured = false;
+  private retryDelayMs = FIRST_RETRY_MS;
+  private retryTimer?: NodeJS.Timeout;
+  private shuttingDown = false;
 
   constructor(
     public readonly log: Logger,
@@ -41,6 +48,10 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
     this.api.on('didFinishLaunching', () => {
       void this.discoverDevices();
     });
+    this.api.on('shutdown', () => {
+      this.shuttingDown = true;
+      clearTimeout(this.retryTimer);
+    });
   }
 
   configureAccessory(accessory: PlatformAccessory) {
@@ -48,15 +59,27 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
   }
 
   async discoverDevices() {
-    if (!this.configured) {
+    if (!this.configured || this.shuttingDown) {
       return;
     }
+
+    let devices: WattsUserDevice[];
+    let locationId: string;
     try {
       await this.wattsAPI.authenticate();
       const userInfo = await this.wattsAPI.getUserInfo();
-      const devices: WattsUserDevice[] = userInfo.body.defaultLocationDevices ?? [];
-      const locationId = userInfo.body.defaultLocationId;
+      // A reply without a list is a fault, not an empty account: never remove accessories because of it.
+      if (!Array.isArray(userInfo.body?.defaultLocationDevices)) {
+        throw new Error('Watts did not return a device list');
+      }
+      devices = userInfo.body.defaultLocationDevices;
+      locationId = userInfo.body.defaultLocationId;
+    } catch (error) {
+      this.handleDiscoveryFailure(error);
+      return;
+    }
 
+    try {
       const currentUuids = new Set<string>();
       let skipped = 0;
 
@@ -91,13 +114,27 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
 
       // Forget accessories for devices that were removed from the Watts account or are not supported.
       const stale = this.accessories.filter(accessory => !currentUuids.has(accessory.UUID));
-      if (Array.isArray(devices) && stale.length > 0) {
+      if (stale.length > 0) {
         this.log.info('Removing accessories that are no longer available:', stale.map(a => a.displayName).join(', '));
         this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, stale);
       }
     } catch (error) {
       this.log.error(`Error discovering devices: ${describeError(error)}`);
     }
+  }
+
+  private handleDiscoveryFailure(error: unknown) {
+    if (error instanceof WattsCredentialsError) {
+      this.log.error(`${describeError(error)} Correct the email and password in the plugin settings, then restart Homebridge.`);
+      return;
+    }
+    if (this.shuttingDown) {
+      return;
+    }
+    const delay = this.retryDelayMs;
+    this.retryDelayMs = Math.min(delay * 2, MAX_RETRY_MS);
+    this.log.error(`Error discovering devices: ${describeError(error)}. Trying again in ${Math.round(delay / 1000)} seconds.`);
+    this.retryTimer = setTimeout(() => void this.discoverDevices(), delay);
   }
 
   private setUpDevice(handler: DeviceHandler, device: WattsUserDevice, uuid: string, locationId: string) {
