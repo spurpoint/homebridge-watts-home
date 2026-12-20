@@ -41,7 +41,8 @@
     "dist",
     "config.schema.json",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": "^22.10.0 || ^24.0.0 || ^26.0.0",

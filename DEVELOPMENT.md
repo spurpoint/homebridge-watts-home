@@ -134,9 +134,11 @@ Captured traffic contains tokens, your name, email and device IDs. Never commit 
 
 ## Releasing
 
-1. Update `version` in `package.json` and add a short note to the release description.
+1. Update `version` in `package.json`, then update both notes files:
+   - `RELEASE_NOTES.md` holds **only the latest release**. Replace its contents; it is used as the GitHub release description.
+   - `CHANGELOG.md` holds the history. Add the new version at the top. The Homebridge UI reads this file from the installed package.
 2. Make sure the working tree is clean, then run `npm run lint` and `npm test`.
-3. Check what will be published (`dist/`, `config.schema.json`, `LICENSE`, `README.md`, `package.json`):
+3. Check what will be published (`dist/`, `config.schema.json`, `LICENSE`, `README.md`, `CHANGELOG.md`, `package.json`):
 
    ```bash
    npm pack --dry-run
@@ -149,7 +151,7 @@ Captured traffic contains tokens, your name, email and device IDs. Never commit 
    ```
 
 5. Publish from the npm account whose name you want shown. The Homebridge UI shows that account's name (for example `@spurpoint`) under the plugin's name, and takes the *Plugin Homepage* link from the published package. Both appear only after the package is on npm.
-6. Tag the release in git (`v<version>`) and create a GitHub release.
+6. Tag the release in git (`v<version>`) and create a GitHub release with `RELEASE_NOTES.md` as its description.
 
 `prepublishOnly` runs lint and the tests, so a failing check stops the publish.
 
