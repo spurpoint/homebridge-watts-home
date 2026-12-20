@@ -5,7 +5,7 @@
 [![Build and Lint](https://github.com/spurpoint/homebridge-watts-home/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-home/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/homebridge-watts-home)](https://www.npmjs.com/package/homebridge-watts-home)
 ![npm downloads](https://img.shields.io/npm/dm/homebridge-watts-home)
-[![verified-by-homebridge](https://badgen.net/badge/homebridge/unverified)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
+[![verified-by-homebridge](https://img.shields.io/badge/homebridge-verified-blueviolet?color=%23491F59&style=flat)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-spurpoint-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/spurpoint)
 
 If this plugin is useful to you, you can [buy me a coffee](https://buymeacoffee.com/spurpoint).
