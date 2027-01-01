@@ -2,6 +2,14 @@
 
 All releases of Homebridge Watts Home, newest first.
 
+## 0.3.0-beta.1
+
+Beta release.
+
+- **Temperature changes on tekmar now use the right setting.** `0.3.0-beta.0` sent the SunStat name for the heating temperature. The beta now sends `Heat` and `Cool`. Cooling has not been confirmed yet.
+- **Covers tekmar 561, 562, 563 and 564B** as well as the 564. Only 564 data has been seen, so the others are untested. Heat-only models get no cooling controls.
+- **The log now says whether a tekmar change was applied.** Look for "applied" or "did NOT apply" after changing a temperature or mode, and include those lines in [issue #1](https://github.com/spurpoint/homebridge-watts-home/issues/1).
+
 ## 0.3.0-beta.0
 
 Beta release. Includes the 0.2.5 changes below.

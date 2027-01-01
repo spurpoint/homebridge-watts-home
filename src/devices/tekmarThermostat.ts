@@ -9,20 +9,27 @@ import type { DeviceHandler } from './types.js';
 const POLL_INTERVAL_MS = 60_000;
 const REFRESH_AFTER_SET_MS = 3_000;
 
-type Setpoint = 'HeatHold' | 'CoolHold';
+type Setpoint = 'Heat' | 'Cool';
+
+/** How long Watts gets to show a change before the log says it wasn't applied. */
+const CONFIRM_AFTER_MS = 30_000;
 
 /**
- * tekmar 564 (Invita WiFi Thermostat): one Thermostat tile with Off / Heat / Cool / Auto and humidity.
+ * tekmar 56x WiFi thermostats: one Thermostat tile offering the modes the device reports, plus humidity.
  * Fan and outdoor sensor are not exposed yet.
  *
- * `Mode` and `HeatHold` writes are confirmed on SunStat thermostats. `CoolHold` follows the same
- * naming but has NOT been confirmed on a real tekmar.
+ * Built from a 564's data; 561, 562, 563 and 564B are expected to report the same. tekmar takes its
+ * setpoints as `Heat` and `Cool` (SunStat uses `HeatHold`). `Cool` follows from `Heat` and has not been
+ * confirmed on hardware, so each change is checked against what the thermostat reports afterwards.
  */
 export class TekmarThermostatAccessory {
   private readonly thermostat: Service;
   private state?: TekmarState;
   private pollTimer?: NodeJS.Timeout;
   private refreshTimer?: NodeJS.Timeout;
+  private confirmAfterMs = CONFIRM_AFTER_MS;
+  /** Changes sent but not yet seen on the thermostat. */
+  private readonly unconfirmed = new Map<Setpoint | 'Mode', { expected: number | Mode; sentAt: number }>();
 
   constructor(
     private readonly platform: WattsHomePlatform,
@@ -34,7 +41,7 @@ export class TekmarThermostatAccessory {
 
     this.accessory.getService(Service.AccessoryInformation)!
       .setCharacteristic(Characteristic.Manufacturer, 'tekmar')
-      .setCharacteristic(Characteristic.Model, device.deviceModel?.modelNumber ?? '564')
+      .setCharacteristic(Characteristic.Model, device.deviceModel?.modelNumber ?? '56x')
       .setCharacteristic(Characteristic.SerialNumber, device.deviceId);
 
     this.thermostat = this.accessory.getService(Service.Thermostat) ?? this.accessory.addService(Service.Thermostat, name);
@@ -49,10 +56,10 @@ export class TekmarThermostatAccessory {
     // Used by HomeKit in Auto mode.
     this.thermostat.getCharacteristic(Characteristic.HeatingThresholdTemperature)
       .onGet(() => this.read(state => state.heatC))
-      .onSet(value => this.setSetpoint('HeatHold', value as number));
+      .onSet(value => this.setSetpoint('Heat', value as number));
     this.thermostat.getCharacteristic(Characteristic.CoolingThresholdTemperature)
       .onGet(() => this.read(state => state.coolC))
-      .onSet(value => this.setSetpoint('CoolHold', value as number));
+      .onSet(value => this.setSetpoint('Cool', value as number));
 
     this.thermostat.getCharacteristic(Characteristic.CurrentHeatingCoolingState)
       .onGet(() => this.read(state => this.activityValue(state)));
@@ -114,6 +121,7 @@ export class TekmarThermostatAccessory {
       );
       this.state = parseTekmar(device);
       if (this.state) {
+        this.confirmChanges(this.state);
         this.publish(this.state);
       } else {
         this.platform.log.warn(`${this.accessory.displayName}: thermostat is offline or not reported by Watts.`);
@@ -121,6 +129,27 @@ export class TekmarThermostatAccessory {
       }
     } catch (error) {
       this.platform.log.error(`Error updating values: ${describeError(error)}`);
+    }
+  }
+
+  /** Say in the log whether Watts really applied each change; a change it ignores looks like success. */
+  private confirmChanges(state: TekmarState) {
+    const name = this.accessory.displayName;
+    for (const [what, { expected, sentAt }] of this.unconfirmed) {
+      const actual = what === 'Mode' ? state.mode : what === 'Heat' ? state.heatC : state.coolC;
+      const wanted = typeof expected === 'number' ? toCelsius(expected, state.fahrenheit) : expected;
+      if (actual === wanted) {
+        this.platform.log.info(`${name}: the thermostat applied ${what} (${expected}).`);
+      } else if (Date.now() - sentAt >= this.confirmAfterMs) {
+        const shown = typeof actual === 'number' && state.fahrenheit ? Math.round(actual * 9 / 5 + 32) : actual;
+        this.platform.log.warn(
+          `${name}: Watts did NOT apply ${what}: sent ${expected}, thermostat still reports ${shown}. `
+          + 'Please include this line if you report a problem.',
+        );
+      } else {
+        continue;
+      }
+      this.unconfirmed.delete(what);
     }
   }
 
@@ -141,12 +170,22 @@ export class TekmarThermostatAccessory {
       }
       item.setProps({ minValue: min, maxValue: max });
     };
-    temperature(Characteristic.HeatingThresholdTemperature, state.heatC, state.heatRange);
-    temperature(Characteristic.CoolingThresholdTemperature, state.coolC, state.coolRange);
-    // One dial for both heating and cooling, so its range covers both.
+    // Heat-only models get no cooling range and no Auto thresholds.
+    const canCool = state.modeValues.cool !== undefined;
+    if (state.modeValues.auto !== undefined) {
+      temperature(Characteristic.HeatingThresholdTemperature, state.heatC, state.heatRange);
+      temperature(Characteristic.CoolingThresholdTemperature, state.coolC, state.coolRange);
+    } else {
+      for (const type of [Characteristic.HeatingThresholdTemperature, Characteristic.CoolingThresholdTemperature]) {
+        if (this.thermostat.testCharacteristic(type)) {
+          this.thermostat.removeCharacteristic(this.thermostat.getCharacteristic(type));
+        }
+      }
+    }
+    // One dial for both heating and cooling, so its range covers whichever the device has.
     temperature(Characteristic.TargetTemperature, state.mode === 'cool' ? state.coolC : state.heatC, {
-      min: Math.min(state.heatRange.min, state.coolRange.min),
-      max: Math.max(state.heatRange.max, state.coolRange.max),
+      min: canCool ? Math.min(state.heatRange.min, state.coolRange.min) : state.heatRange.min,
+      max: canCool ? Math.max(state.heatRange.max, state.coolRange.max) : state.heatRange.max,
     });
 
     const mode = this.thermostat.getCharacteristic(Characteristic.TargetHeatingCoolingState);
@@ -191,11 +230,11 @@ export class TekmarThermostatAccessory {
     if (!state) {
       throw this.communicationError();
     }
-    let setpoint: Setpoint = state.mode === 'cool' ? 'CoolHold' : 'HeatHold';
+    let setpoint: Setpoint = state.mode === 'cool' ? 'Cool' : 'Heat';
     // In Auto, change whichever setpoint is closer to the request.
     if (state.mode === 'auto' && state.heatC !== undefined && state.coolC !== undefined
       && Math.abs(celsius - state.coolC) < Math.abs(celsius - state.heatC)) {
-      setpoint = 'CoolHold';
+      setpoint = 'Cool';
     }
     await this.setSetpoint(setpoint, celsius);
   }
@@ -205,11 +244,12 @@ export class TekmarThermostatAccessory {
     if (!state) {
       throw this.communicationError();
     }
-    const range = setpoint === 'CoolHold' ? state.coolRange : state.heatRange;
+    const range = setpoint === 'Cool' ? state.coolRange : state.heatRange;
     const value = toDeviceTemperature(celsius, {
       fahrenheit: state.fahrenheit, minDevice: range.min, maxDevice: range.max, stepDevice: state.step,
     });
     await this.send({ [setpoint]: value }, setpoint);
+    this.unconfirmed.set(setpoint, { expected: value, sentAt: Date.now() });
     this.refreshSoon();
   }
 
@@ -231,13 +271,17 @@ export class TekmarThermostatAccessory {
       state.mode = previous;
       throw error;
     }
+    this.unconfirmed.set('Mode', { expected: mode, sentAt: Date.now() });
     this.refreshSoon();
   }
 
-  private async send(settings: { Mode?: string; HeatHold?: number; CoolHold?: number }, what: string) {
+  private async send(settings: { Mode?: string; Heat?: number; Cool?: number }, what: string) {
     this.platform.log.info(`${this.accessory.displayName}: sending ${JSON.stringify(settings)}`);
     try {
-      await this.platform.wattsAPI.updateDeviceSettings(this.accessory.context.device.deviceId, { Settings: settings });
+      const reply = await this.platform.wattsAPI.updateDeviceSettings(this.accessory.context.device.deviceId, { Settings: settings });
+      if (reply?.errorNumber) {
+        this.platform.log.warn(`${this.accessory.displayName}: Watts replied with error ${reply.errorNumber} ${reply.errorMessage ?? ''}`);
+      }
     } catch (error) {
       this.platform.log.error(`Error setting ${what}: ${describeError(error)}`);
       throw this.communicationError();
@@ -251,8 +295,8 @@ export class TekmarThermostatAccessory {
 }
 
 export const tekmarThermostatHandler: DeviceHandler = {
-  id: 'tekmar-564',
-  description: 'tekmar 564 thermostat',
-  supports: device => /^\s*(tekmar\s*)?564\s*$/i.test(device.deviceModel?.modelNumber ?? ''),
+  id: 'tekmar-56x',
+  description: 'tekmar 56x thermostat',
+  supports: device => /^\s*(tekmar\s*)?(561|562|563|564|564B)\s*$/i.test(device.deviceModel?.modelNumber ?? ''),
   create: (platform, accessory) => new TekmarThermostatAccessory(platform, accessory),
 };

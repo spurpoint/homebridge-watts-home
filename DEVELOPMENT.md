@@ -17,7 +17,7 @@ Notes for working on `homebridge-watts-home`. For using the plugin, see [README.
 | `src/devices/types.ts` | The `DeviceHandler` interface |
 | `src/devices/sunstatThermostat.ts` | SunStat floor-heating thermostats: one HomeKit Thermostat tile, reads, writes, error reporting |
 | `src/devices/sunstatState.ts` | Pure conversion from a SunStat device's `data` block to HomeKit values (units, sensors, mode, rounding) |
-| `src/devices/tekmarThermostat.ts`, `tekmarState.ts` | tekmar 564: Off/Heat/Cool/Auto and humidity. The `CoolHold` write is not yet confirmed on hardware |
+| `src/devices/tekmarThermostat.ts`, `tekmarState.ts` | tekmar 56x: the device's modes and humidity, built from 564 data. Writes `Heat`/`Cool` (not SunStat's `HeatHold`); `Cool` is not yet confirmed, so each change is checked and logged |
 | `src/diagnostics.ts` | Removes personal details from device data for the "Log device details" option |
 | `src/wattsAuth.ts` | Signs in to Watts (Azure B2C, Authorization Code + PKCE), stores and refreshes the token |
 | `src/overrides.ts` | Checks the optional `config.json` settings used if Watts moves its service |

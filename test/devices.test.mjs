@@ -16,7 +16,7 @@ test('SunStat models use the SunStat thermostat handler', () => {
 });
 
 test('other Watts products are not claimed yet', () => {
-  for (const model of ['tekmar 561', '564B', '670', '171', undefined]) {
+  for (const model of ['tekmar 170', '565', '670', '671', undefined]) {
     assert.equal(findHandler(device(model)), undefined, String(model));
   }
 });

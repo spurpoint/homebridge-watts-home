@@ -15,7 +15,9 @@ interface DeviceSettings {
   Settings: {
     Mode?: string;
     HeatHold?: number;
-    CoolHold?: number;
+    /** tekmar setpoints. */
+    Heat?: number;
+    Cool?: number;
   };
 }
 

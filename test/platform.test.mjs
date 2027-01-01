@@ -17,7 +17,7 @@ class FakeAccessory extends hap.Accessory {
 }
 
 const sunstat = { deviceId: 'dev-sun', name: 'Master Bathroom', deviceModel: { modelNumber: 'SunstatCorePlus', deviceType: { name: 'Thermostat' } } };
-const tekmar = { deviceId: 'dev-tek', name: 'Garage', deviceModel: { modelNumber: 'tekmar 561', deviceType: { name: 'Thermostat' } } };
+const tekmar = { deviceId: 'dev-tek', name: 'Garage', deviceModel: { modelNumber: 'tekmar 670', deviceType: { name: 'Thermostat' } } };
 
 async function run({ devices, cached = [], config = {}, breakDevice, userInfo, authenticate }) {
   const directory = mkdtempSync(join(tmpdir(), 'watts-platform-'));
@@ -75,7 +75,7 @@ test('adds supported devices and skips unsupported ones with a clear message', a
   assert.equal(registered[0].context.device.deviceId, 'dev-sun');
   const warning = logs.find(line => line.includes('Skipping "Garage"'));
   assert.ok(warning, 'a warning names the skipped device');
-  assert.match(warning, /tekmar 561 \(Thermostat\) is not supported yet/);
+  assert.match(warning, /tekmar 670 \(Thermostat\) is not supported yet/);
   assert.match(warning, /Log device details/);
 });
 

@@ -2,7 +2,7 @@
   "pluginAlias": "WattsHome",
   "pluginType": "platform",
   "singular": true,
-  "headerDisplay": "Homebridge plugin for Watts Home devices (SunStat heated floor thermostats currently, more to come). Should work with any heated floor product that is controlled by the Watts Home mobile app.\n\nUse the same email and password you use in the Watts Home app.",
+  "headerDisplay": "Homebridge plugin for Watts Home devices: SunStat heated floor thermostats and tekmar 56x WiFi thermostats (561, 562, 563, 564, 564B; tekmar support is new). Should work with any heated floor product that is controlled by the Watts Home mobile app.\n\nUse the same email and password you use in the Watts Home app.",
   "footerDisplay": "The password is only used to sign in; after that the plugin keeps a refresh token in the Homebridge storage folder.",
   "schema": {
     "type": "object",
@@ -25,7 +25,7 @@
         }
       },
       "showSecondarySensor": {
-        "title": "Also show the other temperature as a separate sensor (thermostats)",
+        "title": "Also show the other temperature as a separate sensor (SunStat thermostats)",
         "description": "Off: one Thermostat tile only. On: adds the room or floor temperature (whichever the thermostat does not control to) as a linked sensor. Apple's Home app may show it as its own tile.",
         "type": "boolean",
         "default": false

@@ -1,12 +1,12 @@
-## Homebridge Watts Home 0.3.0-beta.0
+## Homebridge Watts Home 0.3.0-beta.1
 
-This is a **beta** for testing tekmar 564 support. If you only use SunStat thermostats, you don't need it.
+This is a **beta** for testing tekmar 56x support. If you only use SunStat thermostats, you don't need it.
 
 ### What's changed
 
-- **Experimental support for the tekmar 564 thermostat:** Off, Heat, Cool and Auto, current temperature and humidity. It has not been confirmed on a real thermostat yet. Changing the cooling temperature in particular is untested. Please report what works in [issue #1](https://github.com/spurpoint/homebridge-watts-home/issues/1).
-- The fan and outdoor sensor are not shown yet. SunStat thermostats work as before.
-- Also includes the 0.2.5 changes: a Name field in the settings form, and optional `config.json` settings for when Watts moves its service.
+- **Temperature changes on tekmar now use the right setting.** `0.3.0-beta.0` sent the SunStat name for the heating temperature. The beta now sends `Heat` and `Cool`. Cooling has not been confirmed yet.
+- **Covers tekmar 561, 562, 563 and 564B** as well as the 564. Only 564 data has been seen, so the others are untested. Heat-only models get no cooling controls.
+- **The log now says whether a tekmar change was applied.** Look for "applied" or "did NOT apply" after changing a temperature or mode, and include those lines in [issue #1](https://github.com/spurpoint/homebridge-watts-home/issues/1).
 
 ### Install the beta
 

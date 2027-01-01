@@ -1,6 +1,6 @@
 # Homebridge Watts Home
 
-[Homebridge](https://homebridge.io) plugin for **Watts Home** devices. Today it supports **SunStat floor-heating thermostats**, shown in Apple Home as a single Thermostat tile. It signs in with the same email and password you use in the Watts Home app. Other Watts Home products (tekmar thermostats and controls) are planned; the plugin is built so each product type can be added separately.
+[Homebridge](https://homebridge.io) plugin for **Watts Home** devices. It supports **SunStat floor-heating thermostats** and the **tekmar 564** WiFi thermostat (most likely 561, 562, 563 and 564B too), each shown in Apple Home as a single Thermostat tile. It signs in with the same email and password you use in the Watts Home app. Other Watts Home products (tekmar controls) are planned; the plugin is built so each product type can be added separately.
 
 [![Build and Lint](https://github.com/spurpoint/homebridge-watts-home/actions/workflows/build.yml/badge.svg)](https://github.com/spurpoint/homebridge-watts-home/actions/workflows/build.yml)
 [![npm](https://img.shields.io/npm/v/homebridge-watts-home)](https://www.npmjs.com/package/homebridge-watts-home)
@@ -29,8 +29,8 @@ Then open the plugin's **Settings**, enter your Watts Home email and password, a
 | SunStat Core Plus (discontinued) | **Tested.** Reports its model as `SunstatCorePlus`. |
 | SunStat Command Plus, Connect, Connect Plus | **Untested.** Same SunStat family. The plugin recognises them by model name and expects the same data, so they may work. |
 | tekmar WiFi Setpoint Control 170 | Not supported yet |
-| tekmar WiFi Thermostat 564 | **Experimental.** Built from one owner's data and not yet confirmed on a real thermostat. |
-| tekmar WiFi Thermostats 561, 562, 563, 564B | Not supported yet |
+| tekmar WiFi Thermostat 564 | **Supported (new, in beta).** Built from an owner's data; changing settings is still being confirmed. |
+| tekmar WiFi Thermostats 561, 562, 563, 564B | **Most likely supported.** Same family, expected to report the same data. Untested. |
 | tekmar WiFi Snow Melting Controls 670, 671 | Not supported yet |
 
 Devices that are not supported yet are detected and **skipped**, with a message in the Homebridge log naming the device and its model. They are never guessed at, because a wrong mapping could control heating equipment incorrectly.
@@ -39,7 +39,19 @@ Devices that are not supported yet are detected and **skipped**, with a message 
 
 ### How it appears in HomeKit
 
-A **tekmar 564** is one Thermostat tile with Off, Heat, Cool and Auto, the current temperature and humidity. In Auto, you set a heating and a cooling temperature. Its fan and outdoor sensor are not shown yet.
+A **tekmar 56x** thermostat is one Thermostat tile with the current temperature, humidity and whichever modes it reports (a 564 offers Off, Heat, Cool and Auto; a heat-only model gets no cooling controls). In Auto, you set a heating and a cooling temperature. The fan and outdoor sensor are not shown yet.
+
+What the models can do, and so what to expect in Home:
+
+| Model | Heating / cooling | Humidity |
+|---|---|---|
+| 561 | Heat only | No |
+| 562 | Heat and cool | No |
+| 563, 564, 564B | Heat and cool, including heat pumps | Yes |
+
+The plugin goes by what your thermostat reports, so the modes offered also depend on how it is set up.
+
+After a change, the log says whether the thermostat **applied** it or **did NOT apply** it. Please include those lines when reporting a problem.
 
 
 Each SunStat thermostat is **one accessory with one Thermostat tile**:
@@ -51,7 +63,7 @@ Each SunStat thermostat is **one accessory with one Thermostat tile**:
 
 The other sensor (room or floor, whichever the thermostat does not control to) is hidden by default so you get a single tile. Turn on **Also show the other temperature as a separate sensor** to add it as a linked temperature sensor. The Apple Home app may then show it as its own tile; apps such as Eve show it together with the thermostat.
 
-Setting a temperature sets a hold (`HeatHold`) on the thermostat. If the thermostat has a schedule enabled, the next schedule event may change it again.
+On SunStat, setting a temperature sets a hold (`HeatHold`) on the thermostat. If the thermostat has a schedule enabled, the next schedule event may change it again.
 
 ### Config
 
