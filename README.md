@@ -58,6 +58,7 @@ Use the same email and password you use in the Watts Home app:
   "platforms": [
     {
       "platform": "WattsHome",
+      "name": "Watts Home",
       "email": "you@example.com",
       "password": "your-watts-home-password"
     }
@@ -74,8 +75,19 @@ Notes:
 - Only one `WattsHome` entry is allowed in `config.json`.
 - Devices in your account's default location are used. Devices in other Watts Home locations are not included yet.
 - If your account uses multi-factor authentication or shows a CAPTCHA at sign-in, automatic sign-in will not work.
-- Three optional settings are not shown in the Homebridge UI. Add them to `config.json` by hand only if Watts changes something: `apiBaseUrl` (the API address, default `https://home.watts.com/api`), `clientId` (the app's client ID) and `refreshToken` (a token from a capture, used once as a starting token).
 - If sign-in fails, the Homebridge log shows why (for example "Watts rejected the email/password"). Passwords and tokens are never logged.
+
+#### If Watts changes its service
+
+These settings are not shown in the Homebridge UI. Add them to the plugin's block in `config.json` **only if Watts has moved its service** and no plugin update is available yet, then restart Homebridge. Remove them once an update arrives.
+
+| Setting | What it overrides | Rules |
+|---|---|---|
+| `apiBaseUrl` | The API address (built in: `https://home.watts.com/api`) | Must start with `https://`. Your access token is sent here, so only use an address you have confirmed is Watts'. |
+| `clientId` | The sign-in client ID of the Watts Home app | An ID in the form `00000000-0000-0000-0000-000000000000` |
+| `authPolicy` | The sign-in policy name (built in: `B2C_1A_Residential_UnifiedSignUpOrSignIn`) | Letters, numbers, `_` and `-` |
+
+A value that breaks these rules is ignored, and the log says so. The sign-in server itself (`login.watts.io`) can't be changed, because your password is sent there. These settings help only when a value changes. If Watts changes how sign-in or the API works, the plugin needs an update.
 
 ### Troubleshooting
 
@@ -106,6 +118,7 @@ https://medium.com/testvagrant/intercept-ios-android-network-calls-using-mitmpro
   5. Fully close and reopen the Watts Home app, and log in.
   6. In `mitmproxy`, look at the requests:
      - **Login:** requests to `login.watts.io`. The `client_id` is in the request, and the `refresh_token` is in the response of the `/token` call.
+     - **Sign-in policy:** the part of the `login.watts.io` address that starts with `B2C_1A_` gives you `authPolicy`.
      - **API:** requests to any other host (for example `GET /api/User`). The host and path give you `apiBaseUrl`.
   7. When you are done, turn the Wi-Fi proxy back off on the iPhone.
 

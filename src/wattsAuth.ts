@@ -25,10 +25,9 @@ export const DEFAULT_CLIENT_ID = 'c832c38c-ce70-4ebc-83b6-b4548083ac90';
 
 const LOGIN_HOST = 'https://login.watts.io';
 // Watts changed this from B2C_1A_UnifiedSignUpOrSignIn (2024) to the Residential policy.
-const POLICY = 'B2C_1A_Residential_UnifiedSignUpOrSignIn';
-const TENANT_PATH = `/tfp/wattsb2cap02.onmicrosoft.com/${POLICY}`;
-const AUTHORIZE_URL = `${LOGIN_HOST}${TENANT_PATH}/oauth2/v2.0/authorize`;
-const TOKEN_URL = `${LOGIN_HOST}${TENANT_PATH}/oauth2/v2.0/token`;
+/** Watts has renamed this before; it can be overridden with `authPolicy` in the config. */
+export const DEFAULT_AUTH_POLICY = 'B2C_1A_Residential_UnifiedSignUpOrSignIn';
+const TENANT = '/tfp/wattsb2cap02.onmicrosoft.com';
 const SCOPE = 'https://wattsb2cap02.onmicrosoft.com/wattsapiresi/manage offline_access openid profile';
 const BROWSER_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
@@ -119,8 +118,8 @@ export function parseSettings(html: string): B2CSettings {
     csrf: String(settings.csrf ?? ''),
     transId: String(settings.transId ?? ''),
     api: String(settings.api ?? ''),
-    tenant: String(hosts.tenant ?? TENANT_PATH.replace(/\/[^/]+$/, '')),
-    policy: String(hosts.policy ?? TENANT_PATH.split('/').pop()),
+    tenant: String(hosts.tenant ?? TENANT),
+    policy: String(hosts.policy ?? DEFAULT_AUTH_POLICY),
   };
   for (const key of ['csrf', 'transId', 'api'] as const) {
     if (!result[key]) {
@@ -242,8 +241,14 @@ export class WattsAuth {
     private readonly clientId: string = DEFAULT_CLIENT_ID,
     /** Optional refresh token from the old (sniffed) config, used only if nothing is stored yet. */
     legacyRefreshToken?: string,
+    private readonly policy: string = DEFAULT_AUTH_POLICY,
   ) {
     this.refreshToken = this.loadStored() ?? legacyRefreshToken ?? null;
+  }
+
+  /** The password is sent under this host, which is deliberately not configurable. */
+  private endpoint(action: 'authorize' | 'token') {
+    return `${LOGIN_HOST}${TENANT}/${this.policy}/oauth2/v2.0/${action}`;
   }
 
   private get redirectUri() {
@@ -288,7 +293,7 @@ export class WattsAuth {
   }
 
   private async refresh() {
-    const response = await axios.post<TokenResponse>(TOKEN_URL, new URLSearchParams({
+    const response = await axios.post<TokenResponse>(this.endpoint('token'), new URLSearchParams({
       client_id: this.clientId,
       scope: SCOPE,
       grant_type: 'refresh_token',
@@ -346,7 +351,7 @@ export class WattsAuth {
     const { verifier, challenge } = createPkcePair();
     const state = randomBytes(16).toString('hex');
 
-    const authorize = new URL(AUTHORIZE_URL);
+    const authorize = new URL(this.endpoint('authorize'));
     authorize.search = new URLSearchParams({
       scope: SCOPE,
       response_type: 'code',
@@ -395,7 +400,7 @@ export class WattsAuth {
     const code = parseRedirect(location, state);
 
     // 4. Exchange the code for tokens.
-    const token = await axios.post<TokenResponse>(TOKEN_URL, new URLSearchParams({
+    const token = await axios.post<TokenResponse>(this.endpoint('token'), new URLSearchParams({
       client_id: this.clientId,
       scope: SCOPE,
       grant_type: 'authorization_code',

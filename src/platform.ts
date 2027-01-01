@@ -3,6 +3,7 @@ import { API, Characteristic, DynamicPlatformPlugin, Logger, PlatformAccessory, 
 import { describeDevice, findHandler } from './devices/index.js';
 import type { DeviceHandler, WattsUserDevice } from './devices/index.js';
 import { redactDiagnostics } from './diagnostics.js';
+import { readOverrides } from './overrides.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { WattsAPI } from './wattsAPI.js';
 import { WattsAuth, WattsCredentialsError, describeError } from './wattsAuth.js';
@@ -34,15 +35,17 @@ export class WattsHomePlatform implements DynamicPlatformPlugin {
       return;
     }
 
+    const overrides = readOverrides(config, log);
     const auth = new WattsAuth(
       String(config.email).trim(),
       String(config.password),
       join(this.api.user.storagePath(), 'homebridge-watts-home-auth.json'),
       log,
-      config.clientId || undefined,
+      overrides.clientId,
       config.refreshToken || undefined,
+      overrides.authPolicy,
     );
-    this.wattsAPI = new WattsAPI(auth, config.apiBaseUrl);
+    this.wattsAPI = new WattsAPI(auth, overrides.apiBaseUrl);
     this.configured = true;
 
     this.api.on('didFinishLaunching', () => {

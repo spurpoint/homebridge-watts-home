@@ -19,6 +19,7 @@ Notes for working on `homebridge-watts-home`. For using the plugin, see [README.
 | `src/devices/sunstatState.ts` | Pure conversion from a SunStat device's `data` block to HomeKit values (units, sensors, mode, rounding) |
 | `src/diagnostics.ts` | Removes personal details from device data for the "Log device details" option |
 | `src/wattsAuth.ts` | Signs in to Watts (Azure B2C, Authorization Code + PKCE), stores and refreshes the token |
+| `src/overrides.ts` | Checks the optional `config.json` settings used if Watts moves its service |
 | `src/wattsAPI.ts` | The Watts REST calls (`/User`, `/Location/{id}/Devices`, `PATCH /Device/{id}`) |
 | `config.schema.json` | The settings form in the Homebridge UI |
 | `test/` | Automated tests (Node's built-in test runner) |

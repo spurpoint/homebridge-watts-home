@@ -1,11 +1,10 @@
-## Homebridge Watts Home 0.2.4
+## Homebridge Watts Home 0.2.5
 
 ### What's changed
 
-- **Start-up now retries.** If Watts or your internet connection is down when Homebridge starts, the plugin tries again (after 30 seconds, then less often, up to every 5 minutes) instead of waiting for a restart.
-- **Thermostats are no longer removed by a faulty reply.** If Watts answers without a device list, your thermostats stay in Home.
-- **Web requests now time out** after 30 seconds, so one stuck request can't hold everything up.
-- **A refused password is not sent again** until Homebridge restarts, to avoid locking your Watts account.
+- **New settings for when Watts moves its service:** `clientId`, `authPolicy` and `apiBaseUrl` can be set in `config.json`. They are not shown in the settings form, and you don't need them normally. See the README.
+- **A Name field in the settings form.** It sets the tag on the plugin's log lines, which Homebridge's **Plugin Logs** uses. If Plugin Logs is empty, save the settings and restart Homebridge.
+- `apiBaseUrl` must now start with `https://`.
 
 ### Install or upgrade
 

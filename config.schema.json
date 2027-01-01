@@ -35,6 +35,21 @@
         "description": "For bug reports and support requests. Writes each device's data to the Homebridge log at startup with names, IDs and addresses removed.",
         "type": "boolean",
         "default": false
+      },
+      "clientId": {
+        "title": "Watts client ID",
+        "description": "Overrides the built-in sign-in client ID. Leave empty unless Watts has changed its service.",
+        "type": "string"
+      },
+      "authPolicy": {
+        "title": "Watts sign-in policy",
+        "description": "Overrides the built-in sign-in policy name. Leave empty unless Watts has changed its service.",
+        "type": "string"
+      },
+      "apiBaseUrl": {
+        "title": "Watts API address",
+        "description": "Overrides the built-in API address. Must start with https://. Leave empty unless Watts has changed its service.",
+        "type": "string"
       }
     },
     "required": [
@@ -43,6 +58,7 @@
     ]
   },
   "layout": [
+    "name",
     "email",
     "password",
     "showSecondarySensor",

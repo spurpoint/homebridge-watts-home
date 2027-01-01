@@ -2,6 +2,12 @@
 
 All releases of Homebridge Watts Home, newest first.
 
+## 0.2.5
+
+- **New settings for when Watts moves its service:** `clientId`, `authPolicy` and `apiBaseUrl` can be set in `config.json`. They are not shown in the settings form, and you don't need them normally. See the README.
+- **A Name field in the settings form.** It sets the tag on the plugin's log lines, which Homebridge's **Plugin Logs** uses. If Plugin Logs is empty, save the settings and restart Homebridge.
+- `apiBaseUrl` must now start with `https://`.
+
 ## 0.2.4
 
 - **Start-up now retries.** If Watts or your internet connection is down when Homebridge starts, the plugin tries again (after 30 seconds, then less often, up to every 5 minutes) instead of waiting for a restart.
