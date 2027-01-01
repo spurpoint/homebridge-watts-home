@@ -1,8 +1,9 @@
 import { sunstatThermostatHandler } from './sunstatThermostat.js';
+import { tekmarThermostatHandler } from './tekmarThermostat.js';
 import type { DeviceHandler, WattsUserDevice } from './types.js';
 
 /** Every product the plugin knows how to expose. Add new handlers here. */
-export const deviceHandlers: DeviceHandler[] = [sunstatThermostatHandler];
+export const deviceHandlers: DeviceHandler[] = [sunstatThermostatHandler, tekmarThermostatHandler];
 
 export function findHandler(device: WattsUserDevice): DeviceHandler | undefined {
   return deviceHandlers.find(handler => handler.supports(device));

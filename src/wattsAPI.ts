@@ -15,6 +15,7 @@ interface DeviceSettings {
   Settings: {
     Mode?: string;
     HeatHold?: number;
+    CoolHold?: number;
   };
 }
 

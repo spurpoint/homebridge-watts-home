@@ -29,7 +29,8 @@ Then open the plugin's **Settings**, enter your Watts Home email and password, a
 | SunStat Core Plus (discontinued) | **Tested.** Reports its model as `SunstatCorePlus`. |
 | SunStat Command Plus, Connect, Connect Plus | **Untested.** Same SunStat family. The plugin recognises them by model name and expects the same data, so they may work. |
 | tekmar WiFi Setpoint Control 170 | Not supported yet |
-| tekmar WiFi Thermostats 561, 562, 563, 564, 564B | Not supported yet |
+| tekmar WiFi Thermostat 564 | **Experimental.** Built from one owner's data and not yet confirmed on a real thermostat. |
+| tekmar WiFi Thermostats 561, 562, 563, 564B | Not supported yet |
 | tekmar WiFi Snow Melting Controls 670, 671 | Not supported yet |
 
 Devices that are not supported yet are detected and **skipped**, with a message in the Homebridge log naming the device and its model. They are never guessed at, because a wrong mapping could control heating equipment incorrectly.
@@ -37,6 +38,9 @@ Devices that are not supported yet are detected and **skipped**, with a message 
 **Want your device supported?** Turn on **Log device details** in the plugin settings and restart Homebridge. The log then shows each device's data with names, IDs and addresses removed. Copy that block into a [new issue](https://github.com/spurpoint/homebridge-watts-home/issues) together with the product name, and say whether you can test changes.
 
 ### How it appears in HomeKit
+
+A **tekmar 564** is one Thermostat tile with Off, Heat, Cool and Auto, the current temperature and humidity. In Auto, you set a heating and a cooling temperature. Its fan and outdoor sensor are not shown yet.
+
 
 Each SunStat thermostat is **one accessory with one Thermostat tile**:
 

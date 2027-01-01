@@ -2,6 +2,13 @@
 
 All releases of Homebridge Watts Home, newest first.
 
+## 0.3.0-beta.0
+
+Beta release. Includes the 0.2.5 changes below.
+
+- **Experimental support for the tekmar 564 thermostat:** Off, Heat, Cool and Auto, current temperature and humidity. It has not been confirmed on a real thermostat yet. Changing the cooling temperature in particular is untested. Please report what works in [issue #1](https://github.com/spurpoint/homebridge-watts-home/issues/1).
+- The fan and outdoor sensor are not shown yet. SunStat thermostats work as before.
+
 ## 0.2.5
 
 - **New settings for when Watts moves its service:** `clientId`, `authPolicy` and `apiBaseUrl` can be set in `config.json`. They are not shown in the settings form, and you don't need them normally. See the README.
